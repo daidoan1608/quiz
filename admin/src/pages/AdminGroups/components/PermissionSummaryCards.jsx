@@ -34,6 +34,11 @@ export function PermissionSummaryCards({
       <Card size="small" title="Quyền toàn hệ thống">
         {renderTags(summary.globalResources, emptyGlobalText)}
       </Card>
+      {summary.allSubjectResources?.length > 0 && (
+        <Card size="small" title="Mọi môn, kể cả môn tạo sau">
+          {renderTags(summary.allSubjectResources, emptySubjectText)}
+        </Card>
+      )}
       <Card size="small" title="Quyền theo môn">
         {summary.subjectResources.length ? (
           <Space className="permission-summary-cards__subjects" direction="vertical" size={8}>

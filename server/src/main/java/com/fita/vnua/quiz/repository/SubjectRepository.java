@@ -24,6 +24,9 @@ public interface SubjectRepository extends JpaRepository<Subject, Long> {
 
     long countByDeletedFalse();
 
+    @Query("SELECT s.subjectId FROM Subject s WHERE s.deleted = false")
+    List<Long> findActiveSubjectIds();
+
     boolean existsByNameIgnoreCaseAndCategoryCategoryIdAndDeletedFalse(String name, Long categoryId);
 
     boolean existsByNameIgnoreCaseAndCategoryCategoryIdAndDeletedFalseAndSubjectIdNot(String name, Long categoryId, Long subjectId);

@@ -22,6 +22,7 @@ export default function UserGroupAssignmentModal({ isModalOpen, onCancel, user, 
     previewRows,
     selectedGroups,
     selectedSubjectCount,
+    hasAllSubjects,
     selectedMenuCount,
     summary,
     save,
@@ -53,7 +54,7 @@ export default function UserGroupAssignmentModal({ isModalOpen, onCancel, user, 
           <Space wrap>
             <Tag color="blue">{selectedGroups.length} nhóm đã chọn</Tag>
             <Tag color="green">{selectedPermissions.length} quyền hiệu lực</Tag>
-            <Tag>{selectedSubjectCount} môn có quyền</Tag>
+            <Tag>{hasAllSubjects ? "Mọi môn có quyền" : `${selectedSubjectCount} môn có quyền`}</Tag>
             <Tag>{selectedMenuCount} menu</Tag>
           </Space>
 

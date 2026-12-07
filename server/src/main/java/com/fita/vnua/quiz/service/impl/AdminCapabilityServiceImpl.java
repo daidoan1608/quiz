@@ -8,6 +8,7 @@ import com.fita.vnua.quiz.model.entity.AdminUserGroup;
 import com.fita.vnua.quiz.model.entity.User;
 import com.fita.vnua.quiz.repository.AdminGroupPermissionRepository;
 import com.fita.vnua.quiz.repository.AdminUserGroupRepository;
+import com.fita.vnua.quiz.repository.SubjectRepository;
 import com.fita.vnua.quiz.service.AdminCapabilityService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -20,6 +21,7 @@ import java.util.*;
 public class AdminCapabilityServiceImpl implements AdminCapabilityService {
     private final AdminUserGroupRepository userGroupRepository;
     private final AdminGroupPermissionRepository permissionRepository;
+    private final SubjectRepository subjectRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -31,6 +33,7 @@ public class AdminCapabilityServiceImpl implements AdminCapabilityService {
             return AdminCapabilitiesResponse.builder()
                     .menus(AdminMenu.codes())
                     .subjects(Map.of())
+                    .allSubjects(Map.of())
                     .global(Map.of("*", List.of("*")))
                     .build();
         }
@@ -38,6 +41,7 @@ public class AdminCapabilityServiceImpl implements AdminCapabilityService {
         List<AdminGroupPermission> permissions = permissionsFor(user);
         Set<String> menus = new TreeSet<>();
         Map<String, Map<String, Set<String>>> subjectSets = new TreeMap<>();
+        Map<String, Set<String>> allSubjectSets = new TreeMap<>();
         Map<String, Set<String>> globalSets = new TreeMap<>();
 
         for (AdminGroupPermission permission : permissions) {
@@ -58,12 +62,24 @@ public class AdminCapabilityServiceImpl implements AdminCapabilityService {
                         .computeIfAbsent(String.valueOf(permission.getScopeId()), ignored -> new TreeMap<>())
                         .computeIfAbsent(resource, ignored -> new TreeSet<>())
                         .add(action);
+            } else if ("ALL_SUBJECTS".equals(scopeType)) {
+                allSubjectSets.computeIfAbsent(resource, ignored -> new TreeSet<>()).add(action);
+            }
+        }
+
+        if (!allSubjectSets.isEmpty()) {
+            for (Long subjectId : subjectRepository.findActiveSubjectIds()) {
+                Map<String, Set<String>> subjectPermissions = subjectSets.computeIfAbsent(
+                        String.valueOf(subjectId), ignored -> new TreeMap<>());
+                allSubjectSets.forEach((resource, actions) ->
+                        subjectPermissions.computeIfAbsent(resource, ignored -> new TreeSet<>()).addAll(actions));
             }
         }
 
         return AdminCapabilitiesResponse.builder()
                 .menus(List.copyOf(menus))
                 .subjects(toNestedListMap(subjectSets))
+                .allSubjects(toListMap(allSubjectSets))
                 .global(toListMap(globalSets))
                 .build();
     }
@@ -81,12 +97,19 @@ public class AdminCapabilityServiceImpl implements AdminCapabilityService {
         String normalizedAction = normalize(action);
         String normalizedScopeType = normalize(scopeType);
 
-        return permissionsFor(user).stream().anyMatch(permission ->
-                normalizedResource.equals(normalize(permission.getResource()))
-                        && normalizedAction.equals(normalize(permission.getAction()))
-                        && normalizedScopeType.equals(normalize(permission.getScopeType()))
-                        && Objects.equals(scopeId, permission.getScopeId())
-        );
+        return permissionsFor(user).stream().anyMatch(permission -> {
+            if (!normalizedResource.equals(normalize(permission.getResource()))
+                    || !normalizedAction.equals(normalize(permission.getAction()))) {
+                return false;
+            }
+            String permissionScope = normalize(permission.getScopeType());
+            if (normalizedScopeType.equals(permissionScope) && Objects.equals(scopeId, permission.getScopeId())) {
+                return true;
+            }
+            return "SUBJECT".equals(normalizedScopeType)
+                    && "ALL_SUBJECTS".equals(permissionScope)
+                    && permission.getScopeId() == null;
+        });
     }
 
     @Override
@@ -119,15 +142,23 @@ public class AdminCapabilityServiceImpl implements AdminCapabilityService {
         String normalizedResource = normalize(resource);
         String normalizedAction = normalize(action);
 
-        return permissionsFor(user).stream()
+        List<AdminGroupPermission> permissions = permissionsFor(user);
+        boolean allSubjectsAllowed = permissions.stream().anyMatch(permission ->
+                "ALL_SUBJECTS".equals(normalize(permission.getScopeType()))
+                        && normalizedResource.equals(normalize(permission.getResource()))
+                        && normalizedAction.equals(normalize(permission.getAction())));
+        TreeSet<Long> allowedSubjectIds = new TreeSet<>();
+        permissions.stream()
                 .filter(permission -> "SUBJECT".equals(normalize(permission.getScopeType())))
                 .filter(permission -> permission.getScopeId() != null)
                 .filter(permission -> normalizedResource.equals(normalize(permission.getResource())))
                 .filter(permission -> normalizedAction.equals(normalize(permission.getAction())))
                 .map(AdminGroupPermission::getScopeId)
-                .distinct()
-                .sorted()
-                .toList();
+                .forEach(allowedSubjectIds::add);
+        if (allSubjectsAllowed) {
+            allowedSubjectIds.addAll(subjectRepository.findActiveSubjectIds());
+        }
+        return List.copyOf(allowedSubjectIds);
     }
 
     private List<AdminGroupPermission> permissionsFor(User user) {
@@ -145,6 +176,7 @@ public class AdminCapabilityServiceImpl implements AdminCapabilityService {
         return AdminCapabilitiesResponse.builder()
                 .menus(List.of())
                 .subjects(Map.of())
+                .allSubjects(Map.of())
                 .global(Map.of())
                 .build();
     }

@@ -5,6 +5,7 @@ import com.fita.vnua.quiz.model.dto.AdminGroupPermissionDto;
 import com.fita.vnua.quiz.model.dto.request.AdminUserGroupAssignmentRequest;
 import com.fita.vnua.quiz.model.dto.response.ApiResponse;
 import com.fita.vnua.quiz.service.AdminGroupService;
+import com.fita.vnua.quiz.service.AdminPermissionCatalog;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +21,12 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AdminGroupController {
     private final AdminGroupService adminGroupService;
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/permission-catalog")
+    public ResponseEntity<ApiResponse<AdminPermissionCatalog.Catalog>> getPermissionCatalog() {
+        return ResponseEntity.ok(ApiResponse.success("Lấy danh mục quyền thành công", AdminPermissionCatalog.getCatalog()));
+    }
 
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping

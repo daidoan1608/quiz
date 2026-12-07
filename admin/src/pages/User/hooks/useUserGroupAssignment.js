@@ -77,9 +77,11 @@ export const useUserGroupAssignment = ({
           scope:
             permission.scopeType === "GLOBAL"
               ? "Toàn hệ thống"
-              : subjectMap.has(Number(permission.scopeId))
-                ? subjectLabel(subjectMap.get(Number(permission.scopeId)))
-                : `Môn #${permission.scopeId}`,
+              : permission.scopeType === "ALL_SUBJECTS"
+                ? "Mọi môn (kể cả môn tạo sau)"
+                : subjectMap.has(Number(permission.scopeId))
+                  ? subjectLabel(subjectMap.get(Number(permission.scopeId)))
+                  : `Môn #${permission.scopeId}`,
           resource: RESOURCE_LABELS[permission.resource] || permission.resource,
           action: ACTION_LABELS[permission.action] || permission.action,
         })),
@@ -97,6 +99,9 @@ export const useUserGroupAssignment = ({
       )
       .map((permission) => permission.scopeId)
   ).size;
+  const hasAllSubjects = selectedPermissions.some(
+    (permission) => permission.scopeType === "ALL_SUBJECTS"
+  );
   const selectedMenuCount = selectedPermissions.filter((permission) =>
     permission.resource?.startsWith("MENU_")
   ).length;
@@ -104,6 +109,7 @@ export const useUserGroupAssignment = ({
   const summary = useMemo(() => {
     const menus = new Set();
     const globalResources = new Set();
+    const allSubjectResources = new Set();
     const subjectResources = new Map();
 
     selectedPermissions.forEach((permission) => {
@@ -117,6 +123,10 @@ export const useUserGroupAssignment = ({
         globalResources.add(`${resource}: ${action}`);
         return;
       }
+      if (permission.scopeType === "ALL_SUBJECTS") {
+        allSubjectResources.add(`${resource}: ${action}`);
+        return;
+      }
       const subjectName = subjectMap.has(Number(permission.scopeId))
         ? subjectLabel(subjectMap.get(Number(permission.scopeId)))
         : `Môn #${permission.scopeId}`;
@@ -128,6 +138,7 @@ export const useUserGroupAssignment = ({
     return {
       menus: Array.from(menus),
       globalResources: Array.from(globalResources),
+      allSubjectResources: Array.from(allSubjectResources),
       subjectResources: Array.from(subjectResources.entries()).map(
         ([subject, values]) => ({
           subject,
@@ -162,6 +173,7 @@ export const useUserGroupAssignment = ({
     previewRows,
     selectedGroups,
     selectedSubjectCount,
+    hasAllSubjects,
     selectedMenuCount,
     summary,
     save,

@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { appMessage as message } from "../../utils/ui/messageService";
-import { Checkbox, Col, Collapse, Form, Input, Row, Select, Space, Table, Tag, Typography } from "antd";
+import { Alert, Checkbox, Col, Form, Input, Row, Select, Space, Table, Tag, Typography } from "antd";
 import {
   EyeOutlined,
   SafetyCertificateOutlined,
-  SettingOutlined,
 } from "@ant-design/icons";
 import { useNavigate, useParams } from "react-router-dom";
 import { getApiErrorMessage } from "../../api/axiosConfig";
@@ -17,13 +16,7 @@ import AdminFormSection from "../../components/common/forms/AdminFormSection";
 import AdminFormPageLayout from "../../components/common/layout/AdminFormPageLayout";
 import AdminLoadingState from "../../components/common/states/AdminLoadingState";
 import AdminTableSwitch from "../../components/common/table/AdminTableSwitch";
-import {
-  GLOBAL_ACTIONS,
-  GLOBAL_MATRIX,
-  PRESETS,
-  SUBJECT_ACTIONS,
-  SUBJECT_MATRIX,
-} from "./constants";
+import { PRESETS } from "./constants";
 import { PermissionMatrix } from "./components/PermissionMatrix";
 import { PermissionPresetGrid } from "./components/PermissionPresetGrid";
 import { PermissionSummaryCards } from "./components/PermissionSummaryCards";
@@ -35,8 +28,6 @@ import {
   subjectLabel,
 } from "./utils/permissionUtils";
 
-const { Text } = Typography;
-
 const AdminGroupFormPage = () => {
   const [form] = Form.useForm();
   const { groupId } = useParams();
@@ -47,10 +38,14 @@ const AdminGroupFormPage = () => {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loadingSubjects, setLoadingSubjects] = useState(false);
+  const [loadingCatalog, setLoadingCatalog] = useState(true);
+  const [catalogError, setCatalogError] = useState("");
   const [editingGroup, setEditingGroup] = useState(null);
   const [subjects, setSubjects] = useState([]);
+  const [permissionCatalog, setPermissionCatalog] = useState(null);
   const [permissionKeys, setPermissionKeys] = useState(new Set());
   const [selectedSubjectIds, setSelectedSubjectIds] = useState([]);
+  const [allSubjectsEnabled, setAllSubjectsEnabled] = useState(false);
   const [selectedPresetKeys, setSelectedPresetKeys] = useState([]);
 
   const permissions = useMemo(
@@ -62,6 +57,27 @@ const AdminGroupFormPage = () => {
     () => new Map(subjects.map((subject) => [subject.subjectId, subject])),
     [subjects]
   );
+
+  const globalActions = useMemo(
+    () => Array.from(new Set((permissionCatalog?.global || []).flatMap((item) => item.actions))),
+    [permissionCatalog]
+  );
+  const subjectActions = useMemo(
+    () => Array.from(new Set((permissionCatalog?.subjects || []).flatMap((item) => item.actions))),
+    [permissionCatalog]
+  );
+
+  const fetchPermissionCatalog = useCallback(async () => {
+    setLoadingCatalog(true);
+    try {
+      setPermissionCatalog(await adminGroupApi.getPermissionCatalog());
+      setCatalogError("");
+    } catch (error) {
+      setCatalogError(getApiErrorMessage(error, "Không thể tải danh mục quyền."));
+    } finally {
+      setLoadingCatalog(false);
+    }
+  }, []);
 
   const fetchSubjects = useCallback(async () => {
     setLoadingSubjects(true);
@@ -95,6 +111,7 @@ const AdminGroupFormPage = () => {
 
       const nextPermissions = await adminGroupApi.getPermissions(group.id);
       setPermissionKeys(new Set(nextPermissions.map(permissionToKey)));
+      setAllSubjectsEnabled(nextPermissions.some((permission) => permission.scopeType === "ALL_SUBJECTS"));
       setSelectedSubjectIds(
         Array.from(
           new Set(
@@ -113,8 +130,9 @@ const AdminGroupFormPage = () => {
 
   useEffect(() => {
     fetchSubjects();
+    fetchPermissionCatalog();
     fetchGroup();
-  }, [fetchGroup, fetchSubjects]);
+  }, [fetchGroup, fetchPermissionCatalog, fetchSubjects]);
 
   const setPermission = (scopeType, scopeId, resource, action, checked) => {
     const key = keyOf(scopeType, scopeId, resource, action);
@@ -132,7 +150,7 @@ const AdminGroupFormPage = () => {
   const applyPreset = (presetKey) => {
     const preset = PRESETS.find((item) => item.key === presetKey);
     if (!preset) return;
-    if (selectedSubjectIds.length === 0) {
+    if (selectedSubjectIds.length === 0 && !allSubjectsEnabled) {
       message.warning("Chọn ít nhất một môn trước khi áp dụng preset theo môn.");
       return;
     }
@@ -141,9 +159,13 @@ const AdminGroupFormPage = () => {
       const next = new Set(prev);
       preset.permissions.forEach(([resource, action, scopeType]) => {
         if (scopeType === "SUBJECT") {
-          selectedSubjectIds.forEach((subjectId) =>
-            next.add(keyOf("SUBJECT", subjectId, resource, action))
-          );
+          if (allSubjectsEnabled) {
+            next.add(keyOf("ALL_SUBJECTS", null, resource, action));
+          } else {
+            selectedSubjectIds.forEach((subjectId) =>
+              next.add(keyOf("SUBJECT", subjectId, resource, action))
+            );
+          }
         } else {
           next.add(keyOf("GLOBAL", null, resource, action));
         }
@@ -170,6 +192,15 @@ const AdminGroupFormPage = () => {
     });
   };
 
+  const handleAllSubjectsChange = (checked) => {
+    setAllSubjectsEnabled(checked);
+    if (!checked) {
+      setPermissionKeys((prev) => new Set(
+        Array.from(prev).filter((key) => !key.startsWith("ALL_SUBJECTS::"))
+      ));
+    }
+  };
+
   const handleSubjectSelection = (nextSubjectIds) => {
     const removedSubjectIds = selectedSubjectIds.filter(
       (subjectId) => !nextSubjectIds.includes(subjectId)
@@ -188,16 +219,18 @@ const AdminGroupFormPage = () => {
           scope:
             permission.scopeType === "GLOBAL"
               ? "Toàn hệ thống"
-              : subjectMap.has(permission.scopeId)
-                ? subjectLabel(subjectMap.get(permission.scopeId))
-                : `Môn #${permission.scopeId}`,
+              : permission.scopeType === "ALL_SUBJECTS"
+                ? "Mọi môn (kể cả môn tạo sau)"
+                : subjectMap.has(permission.scopeId)
+                  ? subjectLabel(subjectMap.get(permission.scopeId))
+                  : `Môn #${permission.scopeId}`,
         })),
     [permissions, subjectMap]
   );
 
   const summary = useMemo(
-    () => buildPermissionSummary(permissions, subjectMap),
-    [permissions, subjectMap]
+    () => buildPermissionSummary(permissions, subjectMap, permissionCatalog),
+    [permissions, subjectMap, permissionCatalog]
   );
 
   const saveGroup = async (values) => {
@@ -223,8 +256,10 @@ const AdminGroupFormPage = () => {
         </>
       }
     >
-      {loading ? (
+      {loading || loadingCatalog ? (
         <AdminLoadingState card skeleton rows={12} />
+      ) : catalogError ? (
+        <Alert type="error" showIcon message="Không tải được danh mục quyền" description={catalogError} />
       ) : (
         <Form form={form} layout="vertical" onFinish={saveGroup} size="middle">
           <Space className="admin-group-form-stack" direction="vertical" size={16}>
@@ -261,7 +296,7 @@ const AdminGroupFormPage = () => {
               </Row>
             </AdminFormSection>
 
-            <AdminFormSection title="Phạm vi và mẫu quyền">
+            <AdminFormSection title="Môn được chọn và mẫu quyền">
               <Space className="admin-group-form-stack" direction="vertical" size={12}>
                 <Select
                   mode="multiple"
@@ -299,7 +334,7 @@ const AdminGroupFormPage = () => {
                   <>
                     <Tag>{previewRows.length} quyền</Tag>
                     <Tag>{summary.menus.length} menu</Tag>
-                    <Tag>{summary.subjectResources.length} môn</Tag>
+                    <Tag>{summary.subjectResources.length + (summary.allSubjectResources.length ? 1 : 0)} phạm vi môn</Tag>
                   </>
                 }
                 summary={summary}
@@ -308,76 +343,93 @@ const AdminGroupFormPage = () => {
               />
             </AdminFormSection>
 
-            <Collapse
-              items={[
-                {
-                  key: "advanced",
-                  label: "Tùy chỉnh nâng cao",
-                  children: (
-                    <Space className="admin-group-form-stack" direction="vertical" size={18}>
-                      <section>
-                        <Space className="admin-group-form-section-title">
-                          <SettingOutlined />
-                          <Text strong>Quyền toàn hệ thống</Text>
-                        </Space>
-                        <PermissionMatrix
-                          rows={GLOBAL_MATRIX}
-                          actions={GLOBAL_ACTIONS}
-                          scopeType="GLOBAL"
-                          isChecked={isChecked}
-                          setPermission={setPermission}
-                        />
-                      </section>
-                      <section>
-                        <Text strong>Quyền chi tiết theo môn</Text>
-                        <Space className="admin-group-form-subject-stack" direction="vertical" size={12}>
-                          {selectedSubjectIds.map((subjectId) => (
-                            <div key={subjectId}>
-                              <Space className="admin-group-form-subject-actions">
-                                <Tag color="blue">
-                                  {subjectMap.has(subjectId)
-                                    ? subjectLabel(subjectMap.get(subjectId))
-                                    : `Môn #${subjectId}`}
-                                </Tag>
-                                <AdminToolbarButton
-                                  size="small"
-                                  danger
-                                  onClick={() => clearSubjectPermissions(subjectId)}
-                                >
-                                  Xóa quyền môn này
-                                </AdminToolbarButton>
-                              </Space>
-                              <PermissionMatrix
-                                rows={SUBJECT_MATRIX}
-                                actions={SUBJECT_ACTIONS}
-                                scopeType="SUBJECT"
-                                scopeId={subjectId}
-                                isChecked={isChecked}
-                                setPermission={setPermission}
-                              />
-                            </div>
-                          ))}
-                        </Space>
-                      </section>
-                      <section>
-                        <Text strong>Danh sách kỹ thuật</Text>
-                        <Table
+            <AdminFormSection title="Menu được hiển thị">
+              <Typography.Paragraph type="secondary">
+                Quyền menu điều khiển mục điều hướng trên giao diện. API vẫn kiểm tra quyền thao tác riêng.
+              </Typography.Paragraph>
+              <PermissionMatrix
+                rows={permissionCatalog.menus}
+                actions={["VIEW"]}
+                scopeType="GLOBAL"
+                isChecked={isChecked}
+                setPermission={setPermission}
+              />
+            </AdminFormSection>
+
+            <AdminFormSection title="Quyền toàn hệ thống">
+              <PermissionMatrix
+                rows={permissionCatalog.global}
+                actions={globalActions}
+                scopeType="GLOBAL"
+                isChecked={isChecked}
+                setPermission={setPermission}
+              />
+            </AdminFormSection>
+
+            <AdminFormSection title="Quyền theo môn">
+              <Space className="admin-group-form-stack" direction="vertical" size={16}>
+                <Checkbox
+                  checked={allSubjectsEnabled}
+                  onChange={(event) => handleAllSubjectsChange(event.target.checked)}
+                >
+                  Áp dụng các quyền dưới đây cho mọi môn, kể cả môn tạo sau này
+                </Checkbox>
+                {allSubjectsEnabled && (
+                  <PermissionMatrix
+                    rows={permissionCatalog.subjects}
+                    actions={subjectActions}
+                    scopeType="ALL_SUBJECTS"
+                    isChecked={isChecked}
+                    setPermission={setPermission}
+                  />
+                )}
+                <Typography.Paragraph type="secondary">
+                Quyền được tích ở phần mọi môn sẽ áp dụng chung cho các môn hiện tại và môn tạo sau. Quyền riêng từng môn được cộng thêm; bỏ chọn một quyền riêng không thu hồi quyền đang được cấp chung.
+                </Typography.Paragraph>
+                <Space className="admin-group-form-subject-stack" direction="vertical" size={12}>
+                  {selectedSubjectIds.map((subjectId) => (
+                    <div key={subjectId}>
+                      <Space className="admin-group-form-subject-actions">
+                        <Tag color="blue">
+                          {subjectMap.has(subjectId)
+                            ? subjectLabel(subjectMap.get(subjectId))
+                            : `Môn #${subjectId}`}
+                        </Tag>
+                        <AdminToolbarButton
                           size="small"
-                          rowKey="key"
-                          dataSource={previewRows}
-                          pagination={{ pageSize: 8 }}
-                          columns={[
-                            { title: "Phạm vi", dataIndex: "scope", width: 260 },
-                            { title: "Resource", dataIndex: "resource", width: 180 },
-                            { title: "Action", dataIndex: "action", width: 160 },
-                          ]}
-                        />
-                      </section>
-                    </Space>
-                  ),
-                },
-              ]}
-            />
+                          danger
+                          onClick={() => clearSubjectPermissions(subjectId)}
+                        >
+                          Xóa quyền môn này
+                        </AdminToolbarButton>
+                      </Space>
+                      <PermissionMatrix
+                        rows={permissionCatalog.subjects}
+                        actions={subjectActions}
+                        scopeType="SUBJECT"
+                        scopeId={subjectId}
+                        isChecked={isChecked}
+                        setPermission={setPermission}
+                      />
+                    </div>
+                  ))}
+                </Space>
+              </Space>
+            </AdminFormSection>
+
+            <AdminFormSection title="Chi tiết quyền sẽ lưu">
+              <Table
+                size="small"
+                rowKey="key"
+                dataSource={previewRows}
+                pagination={{ pageSize: 8 }}
+                columns={[
+                  { title: "Phạm vi", dataIndex: "scope", width: 260 },
+                  { title: "Chức năng", dataIndex: "resource", width: 180 },
+                  { title: "Thao tác", dataIndex: "action", width: 160 },
+                ]}
+              />
+            </AdminFormSection>
 
             <AdminFormActions
               loading={saving}

@@ -14,6 +14,7 @@ import com.fita.vnua.quiz.repository.AdminGroupRepository;
 import com.fita.vnua.quiz.repository.AdminUserGroupRepository;
 import com.fita.vnua.quiz.repository.UserRepository;
 import com.fita.vnua.quiz.service.AdminGroupService;
+import com.fita.vnua.quiz.service.AdminPermissionCatalog;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -73,12 +75,15 @@ public class AdminGroupServiceImpl implements AdminGroupService {
     @Transactional
     public List<AdminGroupPermissionDto> savePermissions(Long groupId, List<AdminGroupPermissionDto> permissions) {
         AdminGroup group = getGroup(groupId);
-        permissionRepository.deleteByGroup(group);
-        permissionRepository.flush();
+        Set<String> existingPermissionKeys = permissionRepository.findByGroup(group).stream()
+                .map(this::permissionKey)
+                .collect(Collectors.toSet());
         List<AdminGroupPermission> entities = (permissions == null ? List.<AdminGroupPermissionDto>of() : permissions)
                 .stream()
-                .map(permission -> toEntity(group, permission))
+                .map(permission -> toEntity(group, permission, existingPermissionKeys))
                 .toList();
+        permissionRepository.deleteByGroup(group);
+        permissionRepository.flush();
         return permissionRepository.saveAll(entities).stream().map(this::toDto).toList();
     }
 
@@ -147,17 +152,39 @@ public class AdminGroupServiceImpl implements AdminGroupService {
         return dto;
     }
 
-    private AdminGroupPermission toEntity(AdminGroup group, AdminGroupPermissionDto dto) {
+    private AdminGroupPermission toEntity(AdminGroup group, AdminGroupPermissionDto dto, Set<String> existingPermissionKeys) {
         AdminGroupPermission permission = new AdminGroupPermission();
         permission.setGroup(group);
         permission.setScopeType(normalizeCode(dto.getScopeType()));
-        if (!permission.getScopeType().equals("GLOBAL") && dto.getScopeId() == null) {
+        boolean global = permission.getScopeType().equals("GLOBAL");
+        boolean allSubjects = permission.getScopeType().equals("ALL_SUBJECTS");
+        if (!global && !allSubjects && dto.getScopeId() == null) {
             throw new CustomApiException("Quyền theo phạm vi cụ thể cần có scopeId", HttpStatus.BAD_REQUEST);
         }
-        permission.setScopeId(permission.getScopeType().equals("GLOBAL") ? null : dto.getScopeId());
         permission.setResource(normalizeCode(dto.getResource()));
         permission.setAction(normalizeCode(dto.getAction()));
+        if ((global || allSubjects) && dto.getScopeId() != null) {
+            throw new CustomApiException("Phạm vi toàn hệ thống hoặc mọi môn không nhận scopeId", HttpStatus.BAD_REQUEST);
+        }
+        permission.setScopeId(global || allSubjects ? null : dto.getScopeId());
+        boolean catalogScope = global || allSubjects || permission.getScopeType().equals("SUBJECT");
+        if (catalogScope
+                && !AdminPermissionCatalog.allows(permission.getScopeType(), permission.getResource(), permission.getAction())
+                && !existingPermissionKeys.contains(permissionKey(permission))) {
+            throw new CustomApiException("Quyền không có trong danh mục", HttpStatus.BAD_REQUEST);
+        }
+        if (!catalogScope && !existingPermissionKeys.contains(permissionKey(permission))) {
+            throw new CustomApiException("Phạm vi quyền không còn được hỗ trợ", HttpStatus.BAD_REQUEST);
+        }
         return permission;
+    }
+
+    private String permissionKey(AdminGroupPermission permission) {
+        return String.join("|",
+                normalizeCode(permission.getScopeType()),
+                permission.getScopeId() == null ? "" : String.valueOf(permission.getScopeId()),
+                normalizeCode(permission.getResource()),
+                normalizeCode(permission.getAction()));
     }
 
     private String normalizeCode(String value) {

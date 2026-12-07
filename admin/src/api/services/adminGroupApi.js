@@ -2,6 +2,11 @@ import { authAxios } from "../axiosConfig";
 import { normalizeList, unwrapApiData } from "./apiResponse";
 
 export const adminGroupApi = {
+  async getPermissionCatalog() {
+    const response = await authAxios.get("/admin/groups/permission-catalog");
+    return unwrapApiData(response, { menus: [], global: [], subjects: [] });
+  },
+
   async getAll() {
     const response = await authAxios.get("/admin/groups");
     return normalizeList(unwrapApiData(response));

@@ -8,7 +8,7 @@ import lombok.Data;
 public class AdminGroupPermissionDto {
     private Long id;
     @NotBlank(message = "Phạm vi quyền không được để trống")
-    @Pattern(regexp = "(?i)GLOBAL|CATEGORY|SUBJECT|CHAPTER|EXAM|QUESTION", message = "Phạm vi quyền không hợp lệ")
+    @Pattern(regexp = "(?i)GLOBAL|CATEGORY|SUBJECT|CHAPTER|EXAM|QUESTION|ALL_SUBJECTS", message = "Phạm vi quyền không hợp lệ")
     private String scopeType;
     private Long scopeId;
     @NotBlank(message = "Tài nguyên quyền không được để trống")

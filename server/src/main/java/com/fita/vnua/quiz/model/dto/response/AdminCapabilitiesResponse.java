@@ -15,5 +15,6 @@ import java.util.Map;
 public class AdminCapabilitiesResponse {
     private List<String> menus;
     private Map<String, Map<String, List<String>>> subjects;
+    private Map<String, List<String>> allSubjects;
     private Map<String, List<String>> global;
 }

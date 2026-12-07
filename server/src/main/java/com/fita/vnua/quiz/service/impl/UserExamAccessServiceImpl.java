@@ -25,6 +25,10 @@ public class UserExamAccessServiceImpl implements UserExamAccessService {
         if (adminCapabilityService.hasPermission(authenticatedUser, "USER_EXAM", "VIEW", "GLOBAL", null)) {
             return authenticatedUser;
         }
+        if (subjectId == null && categoryId == null
+                && adminCapabilityService.hasPermission(authenticatedUser, "USER_EXAM", "VIEW", "ALL_SUBJECTS", null)) {
+            return authenticatedUser;
+        }
         if (subjectId != null) {
             requireSubjectScope(authenticatedUser, subjectId);
             if (categoryId != null && !subjectRepository.existsActiveSubjectInCategory(subjectId, categoryId)) {
