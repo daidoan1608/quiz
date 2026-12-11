@@ -44,7 +44,6 @@ public class AiExamAnalysisServiceImpl implements AiExamAnalysisService {
     private static final Duration EXAM_ANALYSIS_CACHE_TTL = Duration.ofDays(30);
 
     @Override
-    @Transactional(readOnly = true)
     public ExamAnalysisResponse analyzeExamResult(Long userExamId, User currentUser) {
         if (currentUser == null || currentUser.getUserId() == null) {
             throw new CustomApiException("UNAUTHORIZED", "Vui lòng đăng nhập để phân tích kết quả bài thi",

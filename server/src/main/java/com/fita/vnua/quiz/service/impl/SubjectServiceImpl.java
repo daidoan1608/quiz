@@ -42,6 +42,7 @@ public class SubjectServiceImpl implements SubjectService {
     private final ChapterMapper chapterMapper;
 
     @Override
+    @Cacheable(value = "publicSubjects", key = "'all'")
     public List<SubjectSummaryDto> getAllSubject() {
         return mapSubjectsToSummaryDtos(subjectRepository.findByDeletedFalse());
     }
@@ -109,7 +110,7 @@ public class SubjectServiceImpl implements SubjectService {
 
     @Override
     @Transactional
-    @CacheEvict(value = {"publicCategories", "publicSubjectsByCategory", "publicSubjectDetail", "publicChaptersBySubject", "publicExamsBySubject", "publicExamDetail"}, allEntries = true)
+    @CacheEvict(value = {"publicCategories", "publicSubjects", "publicSubjectsByCategory", "publicSubjectDetail", "publicChaptersBySubject", "publicExamsBySubject", "publicExamDetail"}, allEntries = true)
     public SubjectDto create(SubjectDto subjectDto) {
         Category category = categoryRepository.findById(subjectDto.getCategoryId())
                 .orElseThrow(() -> new CustomApiException("Không tìm thấy danh mục", HttpStatus.NOT_FOUND));
@@ -128,7 +129,7 @@ public class SubjectServiceImpl implements SubjectService {
 
     @Override
     @Transactional
-    @CacheEvict(value = {"publicCategories", "publicSubjectsByCategory", "publicSubjectDetail", "publicChaptersBySubject", "publicExamsBySubject", "publicExamDetail"}, allEntries = true)
+    @CacheEvict(value = {"publicCategories", "publicSubjects", "publicSubjectsByCategory", "publicSubjectDetail", "publicChaptersBySubject", "publicExamsBySubject", "publicExamDetail"}, allEntries = true)
     public SubjectDto update(Long subjectId, SubjectDto subjectDto) {
         var existingSubject = subjectRepository.findById(subjectId)
                 .orElseThrow(() -> new CustomApiException("Không tìm thấy môn học", HttpStatus.NOT_FOUND));
@@ -151,7 +152,7 @@ public class SubjectServiceImpl implements SubjectService {
 
     @Override
     @Transactional
-    @CacheEvict(value = {"publicCategories", "publicSubjectsByCategory", "publicSubjectDetail", "publicChaptersBySubject", "publicExamsBySubject", "publicExamDetail"}, allEntries = true)
+    @CacheEvict(value = {"publicCategories", "publicSubjects", "publicSubjectsByCategory", "publicSubjectDetail", "publicChaptersBySubject", "publicExamsBySubject", "publicExamDetail"}, allEntries = true)
     public OperationResult delete(Long subjectId) {
         softDeleteService.deleteSubject(subjectId, null);
         return OperationResult.builder()
@@ -161,7 +162,7 @@ public class SubjectServiceImpl implements SubjectService {
 
     @Override
     @Transactional
-    @CacheEvict(value = {"publicCategories", "publicSubjectsByCategory", "publicSubjectDetail", "publicChaptersBySubject", "publicExamsBySubject", "publicExamDetail"}, allEntries = true)
+    @CacheEvict(value = {"publicCategories", "publicSubjects", "publicSubjectsByCategory", "publicSubjectDetail", "publicChaptersBySubject", "publicExamsBySubject", "publicExamDetail"}, allEntries = true)
     public SubjectDto restore(Long subjectId) {
         softDeleteService.restoreSubject(subjectId);
         Subject subject = subjectRepository.findById(subjectId)

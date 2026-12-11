@@ -39,7 +39,6 @@ public class AiRoadmapServiceImpl implements AiRoadmapService {
     private static final Duration ROADMAP_CACHE_TTL = Duration.ofHours(24);
 
     @Override
-    @Transactional(readOnly = true)
     public LearningRoadmapResponse getPersonalizedRoadmap(User currentUser, boolean forceRefresh) {
         if (currentUser == null || currentUser.getUserId() == null) {
             throw new CustomApiException("UNAUTHORIZED", "Vui lòng đăng nhập để xem lộ trình học tập",

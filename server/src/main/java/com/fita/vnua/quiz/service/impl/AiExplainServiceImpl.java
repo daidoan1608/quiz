@@ -44,11 +44,11 @@ public class AiExplainServiceImpl implements AiExplainService {
             """;
 
     @Override
-    @Transactional(readOnly = true)
     public ExplainQuestionResponse explainQuestion(ExplainQuestionRequest request, User currentUser) {
-        // 1. Kiểm tra câu hỏi
-        Question question = questionRepository.findByQuestionIdAndDeletedFalse(request.getQuestionId())
-                .or(() -> questionRepository.findByIdWithDetails(request.getQuestionId()))
+        // 1. Kiểm tra câu hỏi (fetch kèm answers/chapter để không cần giữ DB transaction khi gọi LLM)
+        Question question = questionRepository.findByIdWithDetails(request.getQuestionId())
+                .filter(q -> !Boolean.TRUE.equals(q.getDeleted()))
+                .or(() -> questionRepository.findByQuestionIdAndDeletedFalse(request.getQuestionId()))
                 .orElseThrow(() -> new CustomApiException("NOT_FOUND", "Không tìm thấy câu hỏi với ID: " + request.getQuestionId(), HttpStatus.NOT_FOUND));
 
         // 2. Rate limit kiểm soát tần suất gọi

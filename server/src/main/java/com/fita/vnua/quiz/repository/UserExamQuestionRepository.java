@@ -24,6 +24,8 @@ public interface UserExamQuestionRepository extends JpaRepository<UserExamQuesti
 
     boolean existsByUserExamUserExamId(Long userExamId);
 
+    long countByUserExamUserExamId(Long userExamId);
+
     boolean existsByUserExamUserExamIdAndQuestionQuestionId(Long userExamId, Long questionId);
 
     @Query("""

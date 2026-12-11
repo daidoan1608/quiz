@@ -75,20 +75,22 @@ public interface UserAnswerRepository extends JpaRepository<UserAnswer, Long> {
             @Param("startedTo") LocalDateTime startedTo);
 
     @Query("""
-            SELECT ua FROM UserAnswer ua
-            JOIN FETCH ua.question
+            SELECT DISTINCT ua FROM UserAnswer ua
+            JOIN FETCH ua.question q
+            LEFT JOIN FETCH q.answers
             JOIN FETCH ua.answer
             WHERE ua.userExam.user.userId = :userId
               AND ua.userExam.status = 'SUBMITTED'
-              AND ua.question.chapter.chapterId = :chapterId
+              AND q.chapter.chapterId = :chapterId
             """)
     List<UserAnswer> findSubmittedAnswersByUserAndChapter(
             @Param("userId") java.util.UUID userId,
             @Param("chapterId") Long chapterId);
 
     @Query("""
-            SELECT ua FROM UserAnswer ua
+            SELECT DISTINCT ua FROM UserAnswer ua
             JOIN FETCH ua.question q
+            LEFT JOIN FETCH q.answers
             JOIN FETCH q.chapter c
             JOIN FETCH c.subject s
             JOIN FETCH ua.answer

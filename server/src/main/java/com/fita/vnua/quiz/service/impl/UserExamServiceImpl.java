@@ -349,23 +349,28 @@ public class UserExamServiceImpl implements UserExamService {
     @Override
     @Transactional
     public List<ExamAttemptResponse> getInProgressAttempts(UUID userId) {
-        return userExamRepository.findInProgressByUserId(userId).stream()
-                .filter(this::keepMeaningfulInProgressAttempt)
-                .map(this::buildAttemptResponse)
-                .collect(Collectors.toList());
-    }
+        List<UserExam> inProgressExams = userExamRepository.findInProgressByUserId(userId);
+        List<ExamAttemptResponse> responses = new ArrayList<>();
+        List<UserExam> cancelledExams = new ArrayList<>();
 
-    private boolean keepMeaningfulInProgressAttempt(UserExam userExam) {
-        if (!userAnswerRepository.findUserAnswersByUserExamId(userExam.getUserExamId()).isEmpty()) {
-            return true;
+        for (UserExam userExam : inProgressExams) {
+            List<UserAnswer> answers = userAnswerRepository.findUserAnswersByUserExamId(userExam.getUserExamId());
+            if (answers.isEmpty()) {
+                LocalDateTime now = LocalDateTime.now();
+                userExam.setStatus("CANCELLED");
+                userExam.setEndTime(now);
+                userExam.setUpdatedAt(now);
+                cancelledExams.add(userExam);
+                continue;
+            }
+            List<QuestionDto> questions = getAttemptQuestionDtos(userExam);
+            responses.add(userExamMapper.toAttemptResponse(userExam, answers, questions));
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        userExam.setStatus("CANCELLED");
-        userExam.setEndTime(now);
-        userExam.setUpdatedAt(now);
-        userExamRepository.save(userExam);
-        return false;
+        if (!cancelledExams.isEmpty()) {
+            userExamRepository.saveAll(cancelledExams);
+        }
+        return responses;
     }
 
     @Override
@@ -607,8 +612,8 @@ public class UserExamServiceImpl implements UserExamService {
     }
 
     private void updateAttemptProgressFields(UserExam userExam, Integer currentQuestionIndex, Integer remainingTime) {
-        int questionCount = getAttemptQuestions(userExam).size();
         if (currentQuestionIndex != null) {
+            int questionCount = countAttemptQuestions(userExam);
             if (questionCount > 0 && currentQuestionIndex >= questionCount) {
                 throw new CustomApiException("Vị trí câu hỏi hiện tại vượt quá số câu trong đề",
                         HttpStatus.BAD_REQUEST);
@@ -660,6 +665,7 @@ public class UserExamServiceImpl implements UserExamService {
         if (userExamQuestionRepository.existsByUserExamUserExamId(userExam.getUserExamId())) {
             return;
         }
+        List<UserExamQuestion> snapshots = new ArrayList<>(questions.size());
         for (int i = 0; i < questions.size(); i++) {
             Question question = questions.get(i);
             UserExamQuestion snapshot = new UserExamQuestion();
@@ -673,8 +679,19 @@ public class UserExamServiceImpl implements UserExamService {
             snapshot.setQuestionTypeSnapshot(
                     question.getQuestionType() == null ? null : question.getQuestionType().name());
             snapshot.setAnswersSnapshotJson(userExamMapper.toAnswersSnapshotJson(question));
-            userExamQuestionRepository.save(snapshot);
+            snapshots.add(snapshot);
         }
+        userExamQuestionRepository.saveAll(snapshots);
+    }
+
+    private int countAttemptQuestions(UserExam userExam) {
+        if (userExamQuestionRepository != null) {
+            long snapshotCount = userExamQuestionRepository.countByUserExamUserExamId(userExam.getUserExamId());
+            if (snapshotCount > 0) {
+                return (int) snapshotCount;
+            }
+        }
+        return getAttemptQuestions(userExam).size();
     }
 
     private List<Question> getAttemptQuestions(UserExam userExam) {

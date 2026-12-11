@@ -198,8 +198,8 @@ class UserExamServiceImplTest {
         assertThat(attempts.get(0).getUserExamId()).isEqualTo(12L);
         assertThat(emptyAttempt.getStatus()).isEqualTo("CANCELLED");
         assertThat(movedWithoutAnswerAttempt.getStatus()).isEqualTo("CANCELLED");
-        verify(userExamRepository).save(emptyAttempt);
-        verify(userExamRepository).save(movedWithoutAnswerAttempt);
+        verify(userExamRepository).saveAll(List.of(emptyAttempt, movedWithoutAnswerAttempt));
+        verify(userAnswerRepository).findUserAnswersByUserExamId(12L);
     }
 
     @Test

@@ -74,6 +74,10 @@ public class RankingServiceImpl implements RankingService {
     }
 
     @Override
+    @Cacheable(
+            value = "ranking",
+            key = "'rankings:period:' + (#period == null ? 'all' : #period.toLowerCase()) + ':' + (#subjectName == null ? 'all' : #subjectName.trim()) + ':' + (#criteria == null ? 'total' : #criteria.toLowerCase()) + ':' + #limit + ':' + (#currentUserId == null ? 'anonymous' : #currentUserId.toString())"
+    )
     public RankingResponse getRankings(String period, String subjectName, String criteria, int limit, UUID currentUserId) {
         PeriodRange range = resolvePeriodRange(period);
         return getRankings(range.fromDate(), range.toDate(), subjectName, criteria, limit, currentUserId);
