@@ -67,7 +67,7 @@ public class OtpServiceImpl implements OtpService {
 
 
     // Xác minh OTP
-    @Transactional
+    @Transactional(noRollbackFor = CustomApiException.class)
     public String verifyOtp(String email, String otp) {
         Optional<User> user = userRepository.findByEmail(email);
         if (user.isEmpty()) {

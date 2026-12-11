@@ -30,9 +30,16 @@ public class AdminInitializer implements CommandLineRunner {
 
         validateAdminConfiguration();
 
-        if (userRepository.findByUsername(adminProperties.getUsername()).isPresent()) {
-            log.info("Admin initializer skipped: admin user already exists.");
+        if (userRepository.countByRoleAndDeletedFalse(UserRole.ADMIN) > 0) {
+            log.info("Admin initializer skipped: an active admin already exists.");
             return;
+        }
+
+        if (userRepository.findByUsername(adminProperties.getUsername()).isPresent()) {
+            throw new IllegalStateException("ADMIN_USERNAME is already used by another account");
+        }
+        if (userRepository.findByEmail(adminProperties.getEmail()).isPresent()) {
+            throw new IllegalStateException("ADMIN_EMAIL is already used by another account");
         }
 
         User admin = new User();

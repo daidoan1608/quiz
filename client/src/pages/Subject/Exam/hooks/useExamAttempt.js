@@ -63,6 +63,14 @@ export const useExamAttempt = () => {
       dispatch({ type: examAttemptActions.SET_SELECTED_ANSWERS, payload }),
     []
   );
+  const { flushPendingSaves, handleAnswerSelect } = useExamAnswerAutosave({
+    currentQuestionIndex,
+    questions,
+    selectedAnswers,
+    setSelectedAnswers,
+    timeLeft,
+    userExamId,
+  });
   const setTimeLeft = useCallback(
     (payload) =>
       dispatch({ type: examAttemptActions.SET_TIME_LEFT, payload }),
@@ -168,6 +176,7 @@ export const useExamAttempt = () => {
     duration,
     examDraftKey,
     examId,
+    flushPendingSaves,
     hasUnansweredQuestions,
     navigate,
     questions,
@@ -212,14 +221,6 @@ export const useExamAttempt = () => {
   useEffect(() => {
     typesetMath();
   }, [currentQuestionIndex, questions]);
-
-  const { handleAnswerSelect } = useExamAnswerAutosave({
-    currentQuestionIndex,
-    questions,
-    setSelectedAnswers,
-    timeLeft,
-    userExamId,
-  });
 
   return {
     answeredCount,

@@ -9,6 +9,7 @@ export const useExamSubmission = ({
   examDraftKey,
   examId,
   hasUnansweredQuestions,
+  flushPendingSaves,
   navigate,
   questions,
   selectedAnswers,
@@ -30,10 +31,12 @@ export const useExamSubmission = ({
     isSubmittingRef.current = true;
     setIsSubmitting(true);
     setIsSubmitConfirmOpen(false);
-    const endTime = new Date().toISOString();
-    const userAnswerDtos = buildUserAnswerDtos(questions, selectedAnswers);
 
     try {
+      await flushPendingSaves();
+
+      const endTime = new Date().toISOString();
+      const userAnswerDtos = buildUserAnswerDtos(questions, selectedAnswers);
       const response = userExamId
         ? await examApi.submitAttempt(userExamId)
         : await examApi.submitUserExam({
@@ -73,6 +76,7 @@ export const useExamSubmission = ({
     duration,
     examDraftKey,
     examId,
+    flushPendingSaves,
     navigate,
     questions,
     selectedAnswers,
