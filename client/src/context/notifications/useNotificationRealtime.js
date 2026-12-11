@@ -1,8 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  createNotificationClient,
-  subscribeNotificationTopics,
-} from './notificationRealtime';
 
 export const useNotificationRealtime = ({
   addRealtimeNotification,
@@ -23,34 +19,54 @@ export const useNotificationRealtime = ({
       return undefined;
     }
 
-    const client = createNotificationClient({
-      onConnect: () => {
-        setRealtimeConnected(true);
-        subscribeNotificationTopics(client, addRealtimeNotification);
-        fetchNotifications();
-        fetchUnreadCount();
-      },
-      onStompError: (frame) => {
-        setRealtimeConnected(false);
-        console.error('STOMP error:', frame.headers?.message || frame.body);
-      },
-      onWebSocketClose: () => {
-        setRealtimeConnected(false);
-        fetchUnreadCount();
-      },
-      onWebSocketError: () => {
-        setRealtimeConnected(false);
-      },
-    });
+    let cancelled = false;
+    let activeClient = null;
 
-    stompClientRef.current = client;
-    client.activate();
+    import('./notificationRealtime')
+      .then(({ createNotificationClient, subscribeNotificationTopics }) => {
+        if (cancelled) {
+          return;
+        }
+
+        const client = createNotificationClient({
+          onConnect: () => {
+            if (cancelled) {
+              return;
+            }
+            setRealtimeConnected(true);
+            subscribeNotificationTopics(client, addRealtimeNotification);
+            fetchNotifications();
+            fetchUnreadCount();
+          },
+          onStompError: (frame) => {
+            setRealtimeConnected(false);
+            console.error('STOMP error:', frame.headers?.message || frame.body);
+          },
+          onWebSocketClose: () => {
+            setRealtimeConnected(false);
+            fetchUnreadCount();
+          },
+          onWebSocketError: () => {
+            setRealtimeConnected(false);
+          },
+        });
+
+        activeClient = client;
+        stompClientRef.current = client;
+        client.activate();
+      })
+      .catch((error) => {
+        console.error('Failed to load realtime notifications client:', error);
+      });
 
     return () => {
+      cancelled = true;
       setRealtimeConnected(false);
-      client.deactivate();
-      if (stompClientRef.current === client) {
-        stompClientRef.current = null;
+      if (activeClient) {
+        activeClient.deactivate();
+        if (stompClientRef.current === activeClient) {
+          stompClientRef.current = null;
+        }
       }
     };
   }, [addRealtimeNotification, fetchNotifications, fetchUnreadCount, isLoggedIn]);

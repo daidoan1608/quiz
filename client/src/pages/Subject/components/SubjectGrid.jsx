@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pagination } from 'antd';
+import { AntdThemeBridge } from 'components/common/AntdThemeBridge';
 import { PageEmptyState } from 'components/common/PageState';
 import { SubjectCard } from './SubjectCard';
 
@@ -59,14 +60,16 @@ export const SubjectGrid = ({
 
     <div className="flex min-h-14 items-start justify-center pt-8">
       {filteredSubjects.length > pageSize && (
-        <Pagination
-          current={currentPage}
-          pageSize={pageSize}
-          total={filteredSubjects.length}
-          onChange={handlePageChange}
-          showSizeChanger={false}
-          className="aura-pagination"
-        />
+        <AntdThemeBridge>
+          <Pagination
+            current={currentPage}
+            pageSize={pageSize}
+            total={filteredSubjects.length}
+            onChange={handlePageChange}
+            showSizeChanger={false}
+            className="aura-pagination"
+          />
+        </AntdThemeBridge>
       )}
     </div>
   </section>

@@ -50,13 +50,18 @@ export default function CatMascot() {
       >
         <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2 border-orange-200 bg-orange-50 dark:border-orange-500/40 dark:bg-orange-100">
           {/* Bạn có thể thay link ảnh GIF khác nếu muốn */}
-          <img
-            src="/images/cat_mascot.gif"
-            alt="Cat Mascot"
-            className="h-14 w-14 object-cover mix-blend-multiply"
-            decoding="async"
-            loading="lazy"
-          />
+          <picture>
+            <source srcSet="/images/cat_mascot.webp" type="image/webp" />
+            <img
+              src="/images/cat_mascot.gif"
+              alt="Cat Mascot"
+              width={56}
+              height={56}
+              className="h-14 w-14 object-cover mix-blend-multiply"
+              decoding="async"
+              loading="lazy"
+            />
+          </picture>
         </div>
         {/* Chấm xanh online */}
         <span className="absolute bottom-0 right-0 block h-4 w-4 rounded-full border-2 border-white bg-green-500 ring-1 ring-gray-100 dark:border-gray-800"></span>

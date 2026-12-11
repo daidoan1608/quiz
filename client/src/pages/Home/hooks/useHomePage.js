@@ -46,32 +46,20 @@ export const useHomePage = () => {
     }
   }, []);
 
-  const fetchInProgressAttempts = useCallback(async () => {
+  const fetchAccountDashboard = useCallback(async () => {
     if (!isLoggedIn || !userId) {
       setInProgressAttempts([]);
-      return;
-    }
-
-    try {
-      const attempts = await subjectApi.getInProgressAttempts(userId);
-      setInProgressAttempts(attempts || []);
-    } catch (error) {
-      console.error('Lỗi khi lấy bài đang thực hiện:', error);
-      setInProgressAttempts([]);
-    }
-  }, [isLoggedIn, userId]);
-
-  const fetchLearningStats = useCallback(async () => {
-    if (!isLoggedIn || !userId) {
       setLearningStats(buildLearningStats([]));
       return;
     }
 
     try {
       const accountData = await accountApi.getOverview(userId);
+      setInProgressAttempts(accountData.inProgressAttempts || []);
       setLearningStats(buildLearningStats(normalizeExams(accountData.exams)));
     } catch (error) {
-      console.error('Lỗi khi lấy lộ trình học tập:', error);
+      console.error('Lỗi khi lấy dữ liệu học tập:', error);
+      setInProgressAttempts([]);
       setLearningStats(buildLearningStats([]));
     }
   }, [isLoggedIn, userId]);
@@ -81,12 +69,8 @@ export const useHomePage = () => {
   }, [fetchSubjects]);
 
   useEffect(() => {
-    fetchInProgressAttempts();
-  }, [fetchInProgressAttempts]);
-
-  useEffect(() => {
-    fetchLearningStats();
-  }, [fetchLearningStats]);
+    fetchAccountDashboard();
+  }, [fetchAccountDashboard]);
 
   const handleSelectSubject = useCallback(
     (subjectId) => {

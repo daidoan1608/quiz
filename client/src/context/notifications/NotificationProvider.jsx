@@ -1,4 +1,4 @@
-import React, { createContext, useContext } from 'react';
+import React, { createContext, useContext, useMemo } from 'react';
 import { useAuth } from 'context/auth/AuthProvider';
 import NotificationPopup from './NotificationPopup';
 import { useNotificationPopup } from './useNotificationPopup';
@@ -25,18 +25,29 @@ export const NotificationProvider = ({ children }) => {
     isLoggedIn,
   });
 
+  const contextValue = useMemo(
+    () => ({
+      notifications: notificationState.notifications,
+      loading: notificationState.loading,
+      unreadCount: notificationState.unreadCount,
+      realtimeConnected,
+      fetchNotifications: notificationState.fetchNotifications,
+      markOneRead: notificationState.markOneRead,
+      markAllRead: notificationState.markAllRead,
+    }),
+    [
+      notificationState.notifications,
+      notificationState.loading,
+      notificationState.unreadCount,
+      notificationState.fetchNotifications,
+      notificationState.markOneRead,
+      notificationState.markAllRead,
+      realtimeConnected,
+    ]
+  );
+
   return (
-    <NotificationContext.Provider
-      value={{
-        notifications: notificationState.notifications,
-        loading: notificationState.loading,
-        unreadCount: notificationState.unreadCount,
-        realtimeConnected,
-        fetchNotifications: notificationState.fetchNotifications,
-        markOneRead: notificationState.markOneRead,
-        markAllRead: notificationState.markAllRead,
-      }}
-    >
+    <NotificationContext.Provider value={contextValue}>
       {children}
       <NotificationPopup
         notification={popupNotification}
