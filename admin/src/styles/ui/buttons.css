@@ -1,5 +1,4 @@
 .ant-btn {
-  min-height: 40px;
   border-radius: var(--admin-radius) !important;
   font-weight: 700;
   box-shadow: none !important;
@@ -10,8 +9,11 @@
     transform 0.18s ease !important;
 }
 
+.ant-btn:not(.ant-btn-sm) {
+  min-height: 40px;
+}
+
 .ant-btn-primary {
-  min-height: 44px;
   background: var(--admin-primary) !important;
   border-color: var(--admin-primary) !important;
   color: var(--admin-on-primary) !important;

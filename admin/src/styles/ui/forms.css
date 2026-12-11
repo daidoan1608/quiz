@@ -60,8 +60,9 @@
   .management-filter-control.ant-select,
   .ant-picker.management-filter-control {
     width: 100% !important;
-    max-width: 100%;
-    flex: 1 1 100%;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    flex: 1 1 100% !important;
   }
 }
 
@@ -294,6 +295,12 @@
   grid-template-columns: minmax(360px, 0.95fr) minmax(420px, 1.05fr);
   gap: 16px;
   align-items: start;
+}
+
+@media (max-width: 960px) {
+  .user-group-assignment-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .user-group-assignment-modal {

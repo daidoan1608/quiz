@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Table } from "antd";
 
 const DEFAULT_PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
@@ -37,7 +37,7 @@ const normalizeColumns = (columns) =>
     children: normalizeColumns(column.children),
   }));
 
-const AdminTable = ({
+const AdminTable = React.memo(({
   className,
   columns,
   pagination,
@@ -46,17 +46,25 @@ const AdminTable = ({
   tableLayout = "auto",
   size = "middle",
   ...props
-}) => (
-  <Table
-    className={["admin-table", className].filter(Boolean).join(" ")}
-    rowKey={rowKey}
-    tableLayout={tableLayout}
-    size={size}
-    columns={normalizeColumns(columns)}
-    pagination={normalizePagination(pagination)}
-    scroll={normalizeScroll(scroll)}
-    {...props}
-  />
-);
+}) => {
+  const normalizedColumns = useMemo(() => normalizeColumns(columns), [columns]);
+  const normalizedPagination = useMemo(() => normalizePagination(pagination), [pagination]);
+  const normalizedScroll = useMemo(() => normalizeScroll(scroll), [scroll]);
+
+  return (
+    <Table
+      className={["admin-table", className].filter(Boolean).join(" ")}
+      rowKey={rowKey}
+      tableLayout={tableLayout}
+      size={size}
+      columns={normalizedColumns}
+      pagination={normalizedPagination}
+      scroll={normalizedScroll}
+      {...props}
+    />
+  );
+});
+
+AdminTable.displayName = "AdminTable";
 
 export default AdminTable;

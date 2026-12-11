@@ -108,6 +108,7 @@ export default function UserGroupAssignmentModal({ isModalOpen, onCancel, user, 
                           rowKey="key"
                           dataSource={previewRows}
                           pagination={{ pageSize: 6 }}
+                          scroll={{ x: "max-content" }}
                           columns={[
                             { title: 'Phạm vi', dataIndex: 'scope', width: 240 },
                             { title: 'Chức năng', dataIndex: 'resource', width: 190 },

@@ -2,6 +2,7 @@
   min-height: 100vh;
   padding: 24px;
   background: var(--admin-bg);
+  overflow-x: auto;
 }
 
 .exam-print-toolbar {
@@ -19,6 +20,7 @@
 
 .exam-print-paper {
   width: 210mm;
+  max-width: 100%;
   min-height: 297mm;
   box-sizing: border-box;
   margin: 0 auto;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Form } from "antd";
 import { authAxios } from "../../../api/axiosConfig";
 import { useAuth } from "../../../context/AuthProvider";
@@ -71,8 +71,15 @@ export const useNotification = () => {
     }
   };
 
+  const filterDebounceRef = useRef(null);
+
   useEffect(() => {
     fetchCampaigns(1, {}, {});
+    return () => {
+      if (filterDebounceRef.current) {
+        clearTimeout(filterDebounceRef.current);
+      }
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -85,7 +92,12 @@ export const useNotification = () => {
       toDate: values.dateRange?.[1]?.endOf("day").toISOString(),
     };
     setFilters(nextFilters);
-    fetchCampaigns(1, nextFilters, tableSort);
+    if (filterDebounceRef.current) {
+      clearTimeout(filterDebounceRef.current);
+    }
+    filterDebounceRef.current = setTimeout(() => {
+      fetchCampaigns(1, nextFilters, tableSort);
+    }, 350);
   };
 
   const clearFilters = () => {

@@ -1,12 +1,14 @@
-import React from "react";
+import React, { Suspense } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./context/AuthProvider";
-import Login from "./pages/Login";
 import ProtectedRoute from "./context/ProtectedRoute";
 import GuestOnlyRoute from "./context/GuestOnlyRoute";
-import Display from "./layouts/Display";
 import { ThemeProvider } from "./context/ThemeContext";
 import { ADMIN_BASENAME } from "./config/env";
+import PageLoading from "./components/common/PageLoading";
+
+const Login = React.lazy(() => import("./pages/Login"));
+const Display = React.lazy(() => import("./layouts/Display"));
 
 function normalizeAdminPath() {
   const { pathname, search, hash } = window.location;
@@ -25,24 +27,26 @@ function App() {
     <Router basename={ADMIN_BASENAME}>
       <AuthProvider>
         <ThemeProvider>
-          <Routes>
-            <Route
-              path="/login"
-              element={
-                <GuestOnlyRoute>
-                  <Login />
-                </GuestOnlyRoute>
-              }
-            />
-            <Route
-              path="*"
-              element={
-                <ProtectedRoute>
-                  <Display />
-                </ProtectedRoute>
-              }
-            />
-          </Routes>
+          <Suspense fallback={<PageLoading />}>
+            <Routes>
+              <Route
+                path="/login"
+                element={
+                  <GuestOnlyRoute>
+                    <Login />
+                  </GuestOnlyRoute>
+                }
+              />
+              <Route
+                path="*"
+                element={
+                  <ProtectedRoute>
+                    <Display />
+                  </ProtectedRoute>
+                }
+              />
+            </Routes>
+          </Suspense>
         </ThemeProvider>
       </AuthProvider>
     </Router>

@@ -42,8 +42,7 @@
 }
 
 .ant-table-wrapper .ant-table,
-.ant-table-container,
-.ant-table-thead > tr > th {
+.ant-table-container {
   border-radius: 14px !important;
 }
 

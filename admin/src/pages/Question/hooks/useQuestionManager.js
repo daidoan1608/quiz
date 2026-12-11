@@ -255,7 +255,6 @@ export const useQuestionManager = () => {
             : item
         )
       );
-      fetchQuestions(searchText, pagination.current, pagination.pageSize);
     } catch (error) {
       message.error(getApiErrorMessage(error, "Không thể cập nhật trạng thái câu hỏi."));
     }

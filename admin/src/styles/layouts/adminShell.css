@@ -68,6 +68,7 @@ body.dark .admin-brand-mark {
 }
 
 .admin-main-layout {
+  min-width: 0;
   background: transparent !important;
 }
 

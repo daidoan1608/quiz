@@ -6,8 +6,10 @@
 /* Pagination layout */
 .admin-table .ant-table-pagination {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-start;
   align-items: center;
+  row-gap: 8px;
   gap: 0;
   width: 100%;
   margin: 16px 0 0;

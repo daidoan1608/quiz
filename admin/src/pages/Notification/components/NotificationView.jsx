@@ -1,7 +1,7 @@
 import React from "react";
 import { Space, Tag } from "antd";
 import { DeleteOutlined, EyeOutlined, MessageOutlined } from "@ant-design/icons";
-import moment from "moment";
+import dayjs from "dayjs";
 import ManagementPageLayout from "../../../layouts/ManagementPageLayout";
 import AdminTable from "../../../components/common/table/AdminTable";
 import {
@@ -97,7 +97,7 @@ export const NotificationView = ({
       width: 180,
       sorter: true,
       sortOrder: getSortOrder("createdAt"),
-      render: (date) => moment(date).format(ADMIN_DATE_TIME_FORMAT),
+      render: (date) => (date ? dayjs(date).format(ADMIN_DATE_TIME_FORMAT) : "-"),
     },
     {
       title: "Hành động",

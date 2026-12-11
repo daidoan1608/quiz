@@ -50,7 +50,7 @@ export const NotificationSidebar = ({ isOpen, onClose, onCountChange }) => {
       open={isOpen}
       width={430}
       className="admin-notification-drawer"
-      styles={{ body: { padding: 0 } }}
+      styles={{ body: { padding: 0 }, wrapper: { maxWidth: "100vw" } }}
       extra={
         visibleAlerts.length > 0 ? (
           <Space>

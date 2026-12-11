@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   clearAuthStorage,
@@ -171,24 +171,40 @@ export const AuthProvider = ({ children }) => {
     return policyGetAllowedSubjectIds(user, capabilities, resource, action);
   }, [capabilities, user]);
 
+  const contextValue = useMemo(
+    () => ({
+      isLoggedIn,
+      login,
+      logout,
+      clearSession,
+      user,
+      isAdmin: isAdminUser(user),
+      capabilities,
+      canMenu,
+      canGlobal,
+      canOnSubject,
+      canAnySubject,
+      canAny,
+      getAllowedSubjectIds,
+    }),
+    [
+      isLoggedIn,
+      login,
+      logout,
+      clearSession,
+      user,
+      capabilities,
+      canMenu,
+      canGlobal,
+      canOnSubject,
+      canAnySubject,
+      canAny,
+      getAllowedSubjectIds,
+    ]
+  );
+
   return (
-    <AuthContext.Provider
-      value={{
-        isLoggedIn,
-        login,
-        logout,
-        clearSession,
-        user,
-        isAdmin: isAdminUser(user),
-        capabilities,
-        canMenu,
-        canGlobal,
-        canOnSubject,
-        canAnySubject,
-        canAny,
-        getAllowedSubjectIds,
-      }}
-    >
+    <AuthContext.Provider value={contextValue}>
       {loading ? <PageLoading /> : children}
     </AuthContext.Provider>
   );

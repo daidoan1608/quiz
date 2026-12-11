@@ -29,7 +29,6 @@ export const AdminActionButton = forwardRef(({
       ref={ref}
       className={getActionButtonClassName(variant, className)}
       disabled={disabled}
-      title={title}
       {...buttonProps}
     />
   );

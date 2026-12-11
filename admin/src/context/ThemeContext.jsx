@@ -1,5 +1,5 @@
 // context/ThemeContext.jsx
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import { App as AntApp, ConfigProvider, theme } from 'antd';
 import { setMessageApi, setNotificationApi } from '../utils/ui/messageService';
 
@@ -166,61 +166,67 @@ export const ThemeProvider = ({ children }) => {
   const palette = getPalette(colorTheme, mode);
   const isDark = mode === 'dark';
 
+  const contextValue = useMemo(
+    () => ({
+      theme: mode, // Hỗ trợ tương thích ngược
+      toggleTheme, // Hỗ trợ tương thích ngược
+      mode,
+      setMode: updateMode,
+      colorTheme,
+      setColorTheme: updateColorTheme,
+    }),
+    [mode, colorTheme]
+  );
+
+  const antdThemeConfig = useMemo(
+    () => ({
+      algorithm: isDark ? darkAlgorithm : defaultAlgorithm,
+      token: {
+        colorPrimary: palette.primary,
+        colorSuccess: isDark ? '#22c55e' : '#16a34a',
+        colorWarning: isDark ? '#fbbf24' : '#d97706',
+        colorError: isDark ? '#fb7185' : '#dc2626',
+        colorInfo: isDark ? '#22d3ee' : '#0891b2',
+        borderRadius: 10,
+        fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+        colorBgLayout: palette.bgLayout,
+        colorBgContainer: palette.bgContainer,
+        colorTextBase: isDark ? '#f8fafc' : '#111827',
+        colorTextSecondary: isDark ? '#cbd5e1' : '#475569',
+        colorBorder: isDark ? 'rgba(148, 163, 184, 0.24)' : '#dbe4f0',
+        colorBorderSecondary: isDark ? 'rgba(148, 163, 184, 0.16)' : '#edf2f8',
+        boxShadow: isDark ? '0 16px 36px rgba(0,0,0,0.30)' : '0 16px 36px rgba(15,23,42,0.10)',
+      },
+      components: {
+        Layout: {
+          bodyBg: palette.bgLayout,
+          headerBg: palette.bgContainer,
+          siderBg: palette.bgContainer,
+        },
+        Menu: {
+          itemBg: "transparent",
+          itemSelectedBg: palette.selectedBg,
+          itemSelectedColor: palette.primary,
+          itemHoverBg: palette.hoverBg,
+        },
+        Card: {
+          headerFontSize: 16,
+        },
+        Table: {
+          headerBg: palette.tableHeaderBg,
+          rowHoverBg: palette.tableHoverBg,
+        },
+        Button: {
+          controlHeight: 38,
+        },
+      },
+    }),
+    [isDark, darkAlgorithm, defaultAlgorithm, palette]
+  );
+
   return (
-    <ThemeContext.Provider
-      value={{
-        theme: mode, // Hỗ trợ tương thích ngược
-        toggleTheme,  // Hỗ trợ tương thích ngược
-        mode,
-        setMode: updateMode,
-        colorTheme,
-        setColorTheme: updateColorTheme,
-      }}
-    >
-      <ConfigProvider
-        theme={{
-          algorithm: mode === 'dark' ? darkAlgorithm : defaultAlgorithm,
-          token: {
-            colorPrimary: palette.primary,
-            colorSuccess: isDark ? '#22c55e' : '#16a34a',
-            colorWarning: isDark ? '#fbbf24' : '#d97706',
-            colorError: isDark ? '#fb7185' : '#dc2626',
-            colorInfo: isDark ? '#22d3ee' : '#0891b2',
-            borderRadius: 10,
-            fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-            colorBgLayout: palette.bgLayout,
-            colorBgContainer: palette.bgContainer,
-            colorTextBase: isDark ? '#f8fafc' : '#111827',
-            colorTextSecondary: isDark ? '#cbd5e1' : '#475569',
-            colorBorder: isDark ? 'rgba(148, 163, 184, 0.24)' : '#dbe4f0',
-            colorBorderSecondary: isDark ? 'rgba(148, 163, 184, 0.16)' : '#edf2f8',
-            boxShadow: isDark ? '0 16px 36px rgba(0,0,0,0.30)' : '0 16px 36px rgba(15,23,42,0.10)',
-          },
-          components: {
-            Layout: {
-              bodyBg: palette.bgLayout,
-              headerBg: palette.bgContainer,
-              sidebarBg: palette.bgContainer,
-            },
-            Menu: {
-              itemBg: "transparent",
-              itemSelectedBg: palette.selectedBg,
-              itemSelectedColor: palette.primary,
-              itemHoverBg: palette.hoverBg,
-            },
-            Card: {
-              headerFontSize: 16,
-            },
-            Table: {
-              headerBg: palette.tableHeaderBg,
-              rowHoverBg: palette.tableHoverBg,
-            },
-            Button: {
-              controlHeight: 38,
-            }
-          }
-        }}
-      >
+    <ThemeContext.Provider value={contextValue}>
+      <ConfigProvider theme={antdThemeConfig}>
         <AntApp>
           <AntAppMessageBridge>{children}</AntAppMessageBridge>
         </AntApp>
