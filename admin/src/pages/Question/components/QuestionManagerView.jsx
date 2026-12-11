@@ -1,6 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  Button,
   Space,
   Tag,
   Tooltip,
@@ -10,6 +11,7 @@ import {
   DeleteOutlined,
   EditOutlined,
   QuestionCircleOutlined,
+  ThunderboltOutlined,
   UndoOutlined,
 } from "@ant-design/icons";
 import ManagementPageLayout from "../../../layouts/ManagementPageLayout";
@@ -298,10 +300,19 @@ export const QuestionManagerView = ({
   );
 
   const extraActions = (
-    <Space>
+    <Space wrap>
       {!isMod && (
         <AdminExportButton onClick={downloadQuestions} />
       )}
+      {canCreateQuestion || canImportQuestion ? (
+        <Button
+          type="default"
+          icon={<ThunderboltOutlined />}
+          onClick={() => navigate("/questions/ai-generate")}
+        >
+          Sinh câu hỏi AI
+        </Button>
+      ) : null}
       {canImportQuestion ? (
         <AdminImportButton onClick={() => navigate("/questions/import")} />
       ) : null}

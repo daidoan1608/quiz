@@ -12,6 +12,7 @@ const ExamCreatePage = React.lazy(() => import("../pages/Exam/ExamCreatePage"));
 const ExamPrintPreviewPage = React.lazy(() => import("../pages/Exam/ExamPrintPreviewPage"));
 const ExamUpdatePage = React.lazy(() => import("../pages/Exam/ExamUpdatePage"));
 const GetQuestion = React.lazy(() => import("../pages/Question"));
+const QuestionAiGeneratePage = React.lazy(() => import("../pages/Question/QuestionAiGeneratePage"));
 const QuestionCreatePage = React.lazy(() => import("../pages/Question/QuestionCreatePage"));
 const QuestionImportPage = React.lazy(() => import("../pages/Question/QuestionImportPage"));
 const QuestionUpdatePage = React.lazy(() => import("../pages/Question/QuestionUpdatePage"));
@@ -62,6 +63,11 @@ export const adminDetailRoutes = [
   {
     path: "/questions/import",
     Component: QuestionImportPage,
+    parentPath: "/questions",
+  },
+  {
+    path: "/questions/ai-generate",
+    Component: QuestionAiGeneratePage,
     parentPath: "/questions",
   },
   {

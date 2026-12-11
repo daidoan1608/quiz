@@ -146,4 +146,12 @@ export const questionApi = {
   restore(questionId) {
     return authAxios.patch(`/admin/questions/${questionId}/restore`);
   },
+
+  async generateFromFile(formData) {
+    const response = await authAxios.post("/ai/generate-questions-from-file", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+      timeout: 90000,
+    });
+    return unwrapApiData(response, null);
+  },
 };

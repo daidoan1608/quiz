@@ -50,7 +50,6 @@ public class AiQuestionGeneratorServiceImpl implements AiQuestionGeneratorServic
     private static final int MAX_QUESTIONS_COUNT = 20;
 
     @Override
-    @Transactional
     public GenerateQuestionsResponse generateQuestionsFromFile(
             MultipartFile file,
             Long chapterId,
@@ -77,7 +76,6 @@ public class AiQuestionGeneratorServiceImpl implements AiQuestionGeneratorServic
     }
 
     @Override
-    @Transactional
     public GenerateQuestionsResponse generateQuestionsFromText(
             String documentText,
             String sourceName,
@@ -99,14 +97,13 @@ public class AiQuestionGeneratorServiceImpl implements AiQuestionGeneratorServic
 
         boolean shouldSave = Boolean.TRUE.equals(saveToDatabase);
         Chapter chapter = null;
-        if (shouldSave) {
-            if (chapterId == null) {
-                throw new CustomApiException("BAD_REQUEST", "Vui lòng chọn chapterId để lưu câu hỏi vào cơ sở dữ liệu.",
-                        HttpStatus.BAD_REQUEST);
-            }
+        if (chapterId != null) {
             chapter = chapterRepository.findById(chapterId)
                     .orElseThrow(() -> new CustomApiException("NOT_FOUND", "Không tìm thấy chương với ID: " + chapterId,
                             HttpStatus.NOT_FOUND));
+        } else if (shouldSave) {
+            throw new CustomApiException("BAD_REQUEST", "Vui lòng chọn chapterId để lưu câu hỏi vào cơ sở dữ liệu.",
+                    HttpStatus.BAD_REQUEST);
         }
 
         if (!StringUtils.hasText(documentText) || documentText.trim().length() < 30) {
@@ -118,40 +115,84 @@ public class AiQuestionGeneratorServiceImpl implements AiQuestionGeneratorServic
             documentText = documentText.substring(0, MAX_EXTRACTED_CHARS);
         }
 
-        // 2. Chuẩn bị Prompt cho AI
+        String subjectName = (chapter != null && chapter.getSubject() != null && StringUtils.hasText(chapter.getSubject().getName()))
+                ? chapter.getSubject().getName().trim()
+                : null;
+        String chapterName = (chapter != null && StringUtils.hasText(chapter.getName()))
+                ? chapter.getName().trim()
+                : null;
+
+        // 2. Chuẩn bị Prompt cho AI (kèm kiểm tra chặt chẽ độ liên quan môn/chương nếu có)
         String difficultyStr = (difficulty != null) ? difficulty.name() : "hỗn hợp (EASY, MEDIUM, HARD)";
+        String relevanceInstruction = (subjectName != null)
+                ? String.format("""
+                        QUY TẮC KIỂM TRA ĐỘ LIÊN QUAN (BẮT BUỘC):
+                        - Môn học đích: "%s"
+                        - Chương đích: "%s"
+                        - Trước khi sinh câu hỏi, hãy kiểm tra nội dung tài liệu có thuộc lĩnh vực/kiến thức của môn học đích này hay không.
+                        - Nếu tài liệu hoàn toàn KHÔNG liên quan tới môn học đích (ví dụ: tài liệu thuộc lĩnh vực khác hẳn, văn bản rác, không phải tài liệu học tập của môn này), TUYỆT ĐỐI KHÔNG sinh câu hỏi; hãy trả về đúng JSON sau:
+                          {
+                            "relevant": false,
+                            "reason": "Giải thích ngắn gọn bằng tiếng Việt vì sao tài liệu không khớp với môn học đang chọn",
+                            "questions": []
+                          }
+                        - Nếu tài liệu CÓ liên quan tới môn học đích, trả về JSON:
+                          {
+                            "relevant": true,
+                            "reason": "",
+                            "questions": [ ...danh sách câu hỏi... ]
+                          }
+                        """, subjectName, chapterName != null ? chapterName : "Không chỉ định")
+                : """
+                        Trả về JSON object có cấu trúc:
+                        {
+                          "relevant": true,
+                          "reason": "",
+                          "questions": [ ...danh sách câu hỏi... ]
+                        }
+                        """;
+
         String systemPrompt = """
                 Bạn là một chuyên gia khảo thí và sư phạm giàu kinh nghiệm.
                 Nhiệm vụ của bạn là phân tích tài liệu được cung cấp và tạo ra các câu hỏi trắc nghiệm khách quan 4 lựa chọn (A, B, C, D) chất lượng cao bằng tiếng Việt.
-                
-                Yêu cầu bắt buộc:
+
+                """ + relevanceInstruction + """
+
+                Yêu cầu bắt buộc cho mỗi câu hỏi trong mảng "questions":
                 1. Mỗi câu hỏi phải có nội dung rõ ràng, bám sát kiến thức trong tài liệu.
                 2. Mỗi câu hỏi có đúng 4 phương án trả lời: đúng 1 đáp án chính xác (isCorrect: true) và 3 đáp án nhiễu hợp lý (isCorrect: false).
                 3. Có phần giải thích chi tiết (explanation) vì sao đáp án đó đúng.
                 4. difficulty phải thuộc một trong 3 giá trị: EASY, MEDIUM, HARD.
-                5. Định dạng đầu ra BẮT BUỘC là mảng JSON hợp lệ, KHÔNG bọc thêm lời giải thích hay văn bản nào khác ngoài JSON:
-                [
-                  {
-                    "content": "Nội dung câu hỏi trắc nghiệm?",
-                    "difficulty": "EASY",
-                    "explanation": "Giải thích ngắn gọn và rõ ràng...",
-                    "answers": [
-                      { "content": "Nội dung lựa chọn 1", "isCorrect": true },
-                      { "content": "Nội dung lựa chọn 2", "isCorrect": false },
-                      { "content": "Nội dung lựa chọn 3", "isCorrect": false },
-                      { "content": "Nội dung lựa chọn 4", "isCorrect": false }
-                    ]
-                  }
-                ]
+                5. Định dạng đầu ra BẮT BUỘC là JSON hợp lệ, KHÔNG bọc thêm lời giải thích hay văn bản nào khác ngoài JSON:
+                {
+                  "relevant": true,
+                  "reason": "",
+                  "questions": [
+                    {
+                      "content": "Nội dung câu hỏi trắc nghiệm?",
+                      "difficulty": "EASY",
+                      "explanation": "Giải thích ngắn gọn và rõ ràng...",
+                      "answers": [
+                        { "content": "Nội dung lựa chọn 1", "isCorrect": true },
+                        { "content": "Nội dung lựa chọn 2", "isCorrect": false },
+                        { "content": "Nội dung lựa chọn 3", "isCorrect": false },
+                        { "content": "Nội dung lựa chọn 4", "isCorrect": false }
+                      ]
+                    }
+                  ]
+                }
                 """;
 
+        String targetContext = (subjectName != null)
+                ? String.format("Môn học đích: %s | Chương đích: %s\n", subjectName, chapterName != null ? chapterName : "Không chỉ định")
+                : "";
         String userPrompt = String.format("""
-                Hãy tạo ra đúng %d câu hỏi trắc nghiệm từ tài liệu dưới đây với độ khó %s.
-                
+                %sHãy kiểm tra độ liên quan của tài liệu với môn học đích (nếu có). Nếu liên quan, hãy tạo ra đúng %d câu hỏi trắc nghiệm từ tài liệu dưới đây với độ khó %s.
+
                 --- NỘI DUNG TÀI LIỆU ---
                 %s
                 ------------------------
-                """, count, difficultyStr, documentText);
+                """, targetContext, count, difficultyStr, documentText);
 
         // 3. Gọi AI Client
         AiClient client = aiClientRouter.getActiveClient();
@@ -229,6 +270,14 @@ public class AiQuestionGeneratorServiceImpl implements AiQuestionGeneratorServic
         List<GeneratedQuestionDto> questions = new ArrayList<>();
         try {
             JsonNode root = objectMapper.readTree(cleanJson);
+            if (root.isObject() && root.has("relevant") && !root.get("relevant").asBoolean(true)) {
+                String reason = root.path("reason").asText("").trim();
+                if (!StringUtils.hasText(reason)) {
+                    reason = "Nội dung tài liệu tải lên không phù hợp với môn học / chương đang chọn.";
+                }
+                throw new CustomApiException("DOCUMENT_NOT_RELEVANT", reason, HttpStatus.BAD_REQUEST);
+            }
+
             if (!root.isArray()) {
                 if (root.has("questions") && root.get("questions").isArray()) {
                     root = root.get("questions");
@@ -280,6 +329,8 @@ public class AiQuestionGeneratorServiceImpl implements AiQuestionGeneratorServic
                         .answers(answers)
                         .build());
             }
+        } catch (CustomApiException e) {
+            throw e;
         } catch (Exception e) {
             log.error("Failed to parse JSON questions from AI response: {}, raw: {}", e.getMessage(), rawResponse);
             throw new CustomApiException("AI_PARSE_ERROR", "Không thể phân tích định dạng câu hỏi do AI sinh ra.",
