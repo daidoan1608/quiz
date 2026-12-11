@@ -6,7 +6,7 @@ export const LegalPageLayout = ({
   sections,
   title,
 }) => (
-  <main className="flex flex-1 justify-center px-4 py-10">
+  <div className="flex flex-1 justify-center px-4 py-10">
     <div className="w-full max-w-4xl rounded-2xl border border-gray-100 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-10">
       <div className="mb-8">
         <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">
@@ -40,5 +40,5 @@ export const LegalPageLayout = ({
         {contactText}
       </div>
     </div>
-  </main>
+  </div>
 );

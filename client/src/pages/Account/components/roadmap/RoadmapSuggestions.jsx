@@ -63,20 +63,20 @@ export default function RoadmapSuggestions({ roadmap = [] }) {
   return (
     <div className="aura-info-note p-5 shadow-sm">
       {/* Header */}
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="material-symbols-outlined text-primary">route</span>
+      <div className="mb-4 flex items-start justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2 flex-wrap">
+          <span className="material-symbols-outlined shrink-0 text-primary">route</span>
           <h3 className="text-lg font-bold text-gray-900 dark:text-white">
             Lộ trình học tập AI
           </h3>
           {aiData && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 px-2 py-0.5 text-[11px] font-medium text-purple-800 dark:bg-purple-950/60 dark:text-purple-300">
+            <span className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full bg-purple-100 px-2 py-0.5 text-[11px] font-medium text-purple-800 dark:bg-purple-950/60 dark:text-purple-300">
               <span className="material-symbols-outlined text-xs">auto_awesome</span>
               Cá nhân hóa
             </span>
           )}
           {aiData?.cached && (
-            <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-600 dark:bg-gray-800 dark:text-gray-400">
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-600 dark:bg-gray-800 dark:text-gray-400">
               ⚡ Tức thì
             </span>
           )}
@@ -87,7 +87,7 @@ export default function RoadmapSuggestions({ roadmap = [] }) {
             type="button"
             onClick={() => fetchRoadmap(true)}
             disabled={loading || refreshing}
-            className="flex items-center gap-1 rounded-lg p-1.5 text-xs font-medium text-gray-600 hover:bg-white/80 hover:text-primary dark:text-gray-400 dark:hover:bg-gray-800 transition-colors"
+            className="flex shrink-0 whitespace-nowrap items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-gray-600 hover:bg-white/80 hover:text-primary dark:text-gray-400 dark:hover:bg-gray-800 transition-colors"
             title="Làm mới lộ trình với AI"
           >
             <span className={`material-symbols-outlined text-base ${refreshing ? 'animate-spin' : ''}`}>

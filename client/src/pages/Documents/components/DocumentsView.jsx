@@ -5,7 +5,7 @@ import { DocumentCard } from './DocumentCard';
 import { DocumentsHero } from './DocumentsHero';
 
 export const DocumentsView = ({ documents, error, loading, stats }) => (
-  <main className="flex-1 bg-background-light text-gray-900 transition-colors duration-300 dark:bg-background-dark dark:text-gray-100">
+  <div className="flex-1 bg-background-light text-gray-900 transition-colors duration-300 dark:bg-background-dark dark:text-gray-100">
     <DocumentsHero stats={stats} />
 
     <PageContainer as="section" className="pt-0">
@@ -37,5 +37,5 @@ export const DocumentsView = ({ documents, error, loading, stats }) => (
         </div>
       )}
     </PageContainer>
-  </main>
+  </div>
 );

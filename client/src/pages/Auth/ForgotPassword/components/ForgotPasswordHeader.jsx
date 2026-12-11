@@ -6,7 +6,8 @@ export const ForgotPasswordHeader = ({ email, step }) => {
   const description =
     step === 2 ? (
       <>
-        Mã OTP đã gửi tới <b className="text-gray-800">{email}</b>
+        Mã OTP đã gửi tới{' '}
+        <b className="text-[var(--aura-text)] break-all">{email}</b>
       </>
     ) : (
       content?.description
@@ -14,13 +15,13 @@ export const ForgotPasswordHeader = ({ email, step }) => {
 
   return (
     <div className="text-center mb-8 space-y-2">
-      <h2 className="text-3xl font-extrabold text-blue-700 tracking-tight">
+      <h2 className="auth-title text-2xl sm:text-3xl font-extrabold tracking-tight">
         {content?.title}
       </h2>
 
       {description && (
         <p
-          className={`text-sm ${step === 2 ? 'text-gray-600 mt-2' : 'text-gray-500'}`}
+          className={`auth-subtitle text-sm ${step === 2 ? 'mt-2' : ''}`}
         >
           {description}
         </p>

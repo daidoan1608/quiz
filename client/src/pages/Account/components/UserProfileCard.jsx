@@ -67,10 +67,12 @@ export default function UserProfileCard({
             </label>
           )}
         </div>
-        <h2 className="mt-4 text-lg font-bold text-gray-900 dark:text-white">
+        <h2 className="mt-4 w-full break-words text-lg font-bold text-gray-900 dark:text-white">
           {user.fullName || user.username}
         </h2>
-        <p className="text-sm text-gray-500 dark:text-gray-400">{user.email}</p>
+        <p className="w-full break-all text-sm text-gray-500 dark:text-gray-400">
+          {user.email}
+        </p>
         <span className="mt-2 inline-block px-3 py-1 rounded-full bg-blue-100 dark:bg-blue-900/30 text-primary text-xs font-bold uppercase tracking-wide">
           {user.role}
         </span>

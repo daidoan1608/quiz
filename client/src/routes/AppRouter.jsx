@@ -1,5 +1,5 @@
 import React, { Suspense } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom';
 import Layout from 'layouts';
 import { layoutRoutes, standaloneRoutes } from './config/routeDefinitions';
 import RouteGuard from './guards/RouteGuard';
@@ -19,6 +19,11 @@ const AppRouter = () => (
     <ScrollToTop />
     <Suspense fallback={<RouteLoadingFallback />}>
       <Routes>
+        <Route
+          path="/forgot-password"
+          element={<Navigate to="/forgot" replace />}
+        />
+
         {standaloneRoutes.map((route) => (
           <Route
             element={withGuard(route)}
@@ -36,6 +41,8 @@ const AppRouter = () => (
             />
           ))}
         </Route>
+
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
   </BrowserRouter>

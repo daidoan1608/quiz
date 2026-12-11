@@ -42,21 +42,32 @@ export const useHeaderNavigation = ({ language, location, navigate, t }) => {
         return;
       }
 
-      const navRect = nav.getBoundingClientRect();
-      const itemRect = activeItem.getBoundingClientRect();
       setActivePill({
-        left: itemRect.left - navRect.left,
-        width: itemRect.width,
+        left: activeItem.offsetLeft,
+        width: activeItem.offsetWidth,
         opacity: 1,
       });
     };
 
+    updateActivePill();
     frameId = window.requestAnimationFrame(updateActivePill);
     window.addEventListener('resize', updateActivePill);
+
+    const nav = navRef.current;
+    let resizeObserver;
+    if (nav && typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(updateActivePill);
+      resizeObserver.observe(nav);
+    }
+
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(updateActivePill).catch(() => {});
+    }
 
     return () => {
       window.cancelAnimationFrame(frameId);
       window.removeEventListener('resize', updateActivePill);
+      resizeObserver?.disconnect();
     };
   }, [location.pathname, language, navItems, isActive]);
 

@@ -16,7 +16,7 @@ export const VerifyOtpStep = ({
         value={otpValue}
         onChange={setOtpValue}
         numInputs={6}
-        renderSeparator={<span>&nbsp;&nbsp;</span>}
+        containerStyle="flex items-center justify-center gap-1.5 sm:gap-2"
         renderInput={(props) => <input {...props} className="auth-otp-input" />}
       />
     </div>
@@ -31,7 +31,7 @@ export const VerifyOtpStep = ({
       Xác nhận OTP
     </Button>
 
-    <div className="text-center text-sm pt-2">
+    <div className="auth-subtitle text-center text-sm pt-2">
       Chưa nhận được mã?{' '}
       <button
         onClick={() => handleSendOtp({ email })}

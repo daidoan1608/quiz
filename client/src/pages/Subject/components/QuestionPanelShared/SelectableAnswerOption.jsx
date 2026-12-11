@@ -24,7 +24,7 @@ export default function SelectableAnswerOption({
         disabled={disabled}
       />
       <span
-        className={`ml-4 text-base font-medium ${suffix ? 'flex-1' : ''} ${
+        className={`ml-4 min-w-0 flex-1 break-words overflow-x-auto text-base font-medium ${
           isSelected && !suffix ? 'text-primary dark:text-white' : ''
         }`}
         dangerouslySetInnerHTML={{ __html: parseMarkdown(answer.content) }}

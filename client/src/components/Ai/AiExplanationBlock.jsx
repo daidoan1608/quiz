@@ -74,7 +74,7 @@ export default function AiExplanationBlock({
 
     return (
       <div
-        className="ai-explanation-content space-y-1.5 text-sm leading-relaxed text-gray-800 dark:text-gray-200"
+        className="ai-explanation-content min-w-0 break-words overflow-x-auto space-y-1.5 text-sm leading-relaxed text-gray-800 dark:text-gray-200"
         dangerouslySetInnerHTML={{ __html: formattedHtml }}
       />
     );
@@ -89,14 +89,14 @@ export default function AiExplanationBlock({
         type="button"
         onClick={() => fetchExplanation(false)}
         disabled={loading}
-        className={`inline-flex items-center gap-1.5 rounded-lg border font-medium transition-all duration-200 shadow-2xs ${
+        className={`inline-flex items-center gap-1.5 rounded-lg border font-medium transition-all duration-200 shadow-sm ${
           isSmall
             ? 'px-2.5 py-1 text-xs'
             : 'px-3.5 py-1.5 text-sm'
         } ${
           isOpen
             ? 'bg-purple-100 text-purple-800 border-purple-300 hover:bg-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-700'
-            : 'bg-gradient-to-r from-purple-50 to-indigo-50 text-indigo-700 border-purple-200 hover:from-purple-100 hover:to-indigo-100 hover:border-purple-300 hover:shadow-xs dark:from-purple-950/40 dark:to-indigo-950/40 dark:text-purple-300 dark:border-purple-800 dark:hover:from-purple-950/60 dark:hover:to-indigo-950/60'
+            : 'bg-gradient-to-r from-purple-50 to-indigo-50 text-indigo-700 border-purple-200 hover:from-purple-100 hover:to-indigo-100 hover:border-purple-300 hover:shadow-sm dark:from-purple-950/40 dark:to-indigo-950/40 dark:text-purple-300 dark:border-purple-800 dark:hover:from-purple-950/60 dark:hover:to-indigo-950/60'
         }`}
       >
         <span className="material-symbols-outlined text-base text-purple-600 dark:text-purple-400 animate-pulse">
@@ -117,7 +117,7 @@ export default function AiExplanationBlock({
           {/* Header */}
           <div className="flex items-center justify-between border-b border-purple-100 pb-2.5 dark:border-purple-900/40">
             <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-purple-600 text-white shadow-xs">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-purple-600 text-white shadow-sm">
                 <span className="material-symbols-outlined text-sm">psychology</span>
               </span>
               <span className="font-semibold text-sm text-purple-950 dark:text-purple-200">

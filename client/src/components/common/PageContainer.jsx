@@ -1,7 +1,7 @@
 import React from 'react';
 
 export const PageContainer = ({
-  as: Component = 'main',
+  as: Component = 'div',
   children,
   className = '',
 }) => (

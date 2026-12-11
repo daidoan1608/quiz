@@ -48,12 +48,12 @@ export default function CatMascot() {
       <div
         className={`relative shrink-0 ${isAnimating ? 'aura-tap-pop' : ''}`}
       >
-        <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2 border-orange-200 bg-orange-50 dark:border-orange-900/30 dark:bg-gray-700">
+        <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-2 border-orange-200 bg-orange-50 dark:border-orange-500/40 dark:bg-orange-100">
           {/* Bạn có thể thay link ảnh GIF khác nếu muốn */}
           <img
             src="/images/cat_mascot.gif"
             alt="Cat Mascot"
-            className="h-14 w-14 object-cover mix-blend-multiply dark:mix-blend-normal"
+            className="h-14 w-14 object-cover mix-blend-multiply"
             decoding="async"
             loading="lazy"
           />
@@ -63,18 +63,18 @@ export default function CatMascot() {
       </div>
 
       {/* 2. Phần Bong bóng thoại */}
-      <div className="flex flex-1 flex-col justify-center">
-        <div className="mb-1 flex items-center justify-between">
-          <span className="text-xs font-bold uppercase tracking-wider text-orange-500 dark:text-orange-400">
+      <div className="flex min-w-0 flex-1 flex-col justify-center">
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <span className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-orange-500 dark:text-orange-400">
             Mèo Trợ Lý
           </span>
-          <span className="text-[10px] text-gray-400 bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded-full">
+          <span className="shrink-0 whitespace-nowrap text-[10px] text-gray-500 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded-full">
             Click me!
           </span>
         </div>
 
         {/* Câu thoại */}
-        <p className="line-clamp-2 text-sm font-medium leading-snug text-gray-700 transition-opacity duration-300 dark:text-gray-200">
+        <p className="text-sm font-medium leading-snug text-gray-700 transition-opacity duration-300 dark:text-gray-200">
           "{quote}"
         </p>
       </div>

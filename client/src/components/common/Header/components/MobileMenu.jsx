@@ -17,7 +17,7 @@ export default function MobileMenu({
 }) {
   return (
     <div
-      className={`max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain py-4 pb-8 border-t border-gray-100 dark:border-gray-700 space-y-2 animate-in slide-in-from-top-2 ${
+      className={`max-h-[calc(100dvh-5rem)] md:max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain py-4 pb-8 border-t border-gray-100 dark:border-gray-700 space-y-2 ${
         isLoggedIn ? 'lg:hidden' : 'xl:hidden'
       }`}
     >

@@ -16,7 +16,7 @@ export default function InProgressAttemptsSection({
           </span>
           {texts.inProgressExams || 'Bài đang làm dở'}
         </h3>
-        <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-amber-700 shadow-sm dark:bg-gray-800 dark:text-amber-300">
+        <span className="shrink-0 whitespace-nowrap rounded-full bg-white px-3 py-1 text-xs font-bold text-amber-700 shadow-sm dark:bg-gray-800 dark:text-amber-300">
           {inProgressAttempts.length} {texts.examAttemptUnit || 'bài'}
         </span>
       </div>

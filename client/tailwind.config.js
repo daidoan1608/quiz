@@ -6,21 +6,21 @@ module.exports = {
     extend: {
       colors: {
         primary: {
-          light: "rgb(var(--primary-light))",
-          DEFAULT: "rgb(var(--primary-color))",
-          dark: "rgb(var(--primary-hover))",
+          light: "rgb(var(--primary-light) / <alpha-value>)",
+          DEFAULT: "rgb(var(--primary-color) / <alpha-value>)",
+          dark: "rgb(var(--primary-hover) / <alpha-value>)",
         },
         blue: {
-          50: "rgb(var(--primary-light))",
-          100: "rgb(var(--primary-light))",
-          500: "rgb(var(--primary-color))",
-          600: "rgb(var(--primary-color))",
-          700: "rgb(var(--primary-hover))",
+          50: "rgb(var(--primary-light) / <alpha-value>)",
+          100: "rgb(var(--primary-light) / <alpha-value>)",
+          500: "rgb(var(--primary-color) / <alpha-value>)",
+          600: "rgb(var(--primary-color) / <alpha-value>)",
+          700: "rgb(var(--primary-hover) / <alpha-value>)",
         },
-        "background-light": "rgb(var(--bg-page))",
-        "background-dark": "rgb(var(--bg-page))",
-        "surface-dark": "rgb(var(--bg-card))",
-        "surface": "rgb(var(--bg-card))",
+        "background-light": "rgb(var(--bg-page) / <alpha-value>)",
+        "background-dark": "rgb(var(--bg-page) / <alpha-value>)",
+        "surface-dark": "rgb(var(--bg-card) / <alpha-value>)",
+        "surface": "rgb(var(--bg-card) / <alpha-value>)",
       },
       fontFamily: {
         sans: ["Inter", "sans-serif"],

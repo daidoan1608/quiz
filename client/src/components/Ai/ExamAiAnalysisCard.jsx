@@ -97,7 +97,7 @@ export default function ExamAiAnalysisCard({ userExamId, className = '' }) {
       {/* Header */}
       <div className="flex items-center justify-between gap-4 flex-wrap pb-3 border-b border-gray-100 dark:border-gray-800">
         <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-600 text-white shadow-xs">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-600 text-white shadow-sm">
             <span className="material-symbols-outlined text-lg">psychology</span>
           </div>
           <div>

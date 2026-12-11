@@ -3,8 +3,9 @@ import HeaderIconButton from './HeaderIconButton';
 
 const NotificationButton = ({ navigate, unreadCount }) => (
   <HeaderIconButton
-    className="relative"
+    className="!flex relative"
     onClick={() => navigate('/notifications')}
+    title="Thông báo"
   >
     <span className="material-symbols-outlined text-xl">notifications</span>
     {unreadCount > 0 && (

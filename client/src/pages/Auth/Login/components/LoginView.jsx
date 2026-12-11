@@ -52,11 +52,11 @@ export const LoginView = ({
       />
 
       <Form.Item name="remember" valuePropName="checked" className="mb-4">
-        <div className="flex items-center justify-between">
-          <Checkbox className="auth-checkbox">Ghi nhớ đăng nhập</Checkbox>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Checkbox className="auth-checkbox whitespace-nowrap">Ghi nhớ đăng nhập</Checkbox>
           <Link
             to="/forgot"
-            className="auth-link text-sm font-medium hover:underline"
+            className="auth-link whitespace-nowrap text-sm font-medium hover:underline"
           >
             Quên mật khẩu?
           </Link>

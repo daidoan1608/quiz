@@ -29,7 +29,7 @@ export default function DesktopNav({
             event.preventDefault();
             navigate(item.link);
           }}
-          className={`relative z-10 inline-flex w-32 justify-center !no-underline px-6 py-2.5 text-base font-bold rounded-full transition-colors duration-300 ${
+          className={`relative z-10 inline-flex min-w-[7.5rem] justify-center whitespace-nowrap !no-underline px-5 py-2.5 text-base font-bold rounded-full transition-colors duration-300 ${
             isActive(item.link)
               ? '!text-primary dark:!text-white'
               : 'text-gray-600 dark:text-slate-100 hover:text-primary dark:hover:text-white'

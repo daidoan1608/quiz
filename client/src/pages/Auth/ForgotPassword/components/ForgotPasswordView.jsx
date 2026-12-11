@@ -17,8 +17,8 @@ export const ForgotPasswordView = ({
   setOtpValue,
   step,
 }) => (
-  <div className="min-h-screen flex items-center justify-center bg-gray-100 py-12 px-4 sm:px-6 lg:px-8">
-    <div className="w-full max-w-md bg-white p-10 rounded-3xl shadow-2xl border border-gray-200">
+  <div className="auth-page min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div className="auth-card w-full max-w-md p-6 sm:p-10 rounded-3xl shadow-2xl">
       <ForgotPasswordHeader email={email} step={step} />
 
       {step === 1 && (
@@ -49,10 +49,10 @@ export const ForgotPasswordView = ({
       )}
 
       {(step === 1 || step === 2) && (
-        <div className="text-center mt-8 pt-4 border-t border-gray-100">
+        <div className="text-center mt-8 pt-4 auth-footer">
           <button
             onClick={() => navigate('/login')}
-            className="auth-link flex items-center justify-center gap-2 text-sm font-medium transition-colors"
+            className="auth-link inline-flex items-center justify-center gap-2 text-sm font-medium transition-colors"
             type="button"
           >
             <ArrowLeftOutlined /> Quay lại đăng nhập

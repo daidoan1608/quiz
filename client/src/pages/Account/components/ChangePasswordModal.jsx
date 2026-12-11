@@ -37,8 +37,8 @@ export default function ChangePasswordModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in">
-      <div className="aura-surface-panel w-full max-w-md rounded-xl p-6 shadow-2xl animate-in zoom-in-95">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+      <div className="aura-surface-panel max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-xl p-6 shadow-2xl">
         <h3 className="text-xl font-bold mb-4 text-gray-900 dark:text-white">
           {texts.changePass || 'Đổi mật khẩu'}
         </h3>

@@ -20,25 +20,39 @@ const ScoreChart = ({ data }) => {
     <div className="aura-chart">
       <ResponsiveContainer>
         <LineChart data={formattedData}>
-          <CartesianGrid stroke="#ccc" strokeDasharray="3 3" />
+          <CartesianGrid stroke="var(--aura-border)" strokeDasharray="3 3" />
 
-          <XAxis dataKey="name" tick={false} />
+          <XAxis dataKey="name" tick={false} stroke="var(--aura-border)" />
 
-          <YAxis domain={[0, 10]}>
+          <YAxis
+            domain={[0, 10]}
+            stroke="var(--aura-border)"
+            tick={{ fill: 'var(--aura-muted)', fontSize: 12 }}
+          >
             <Label
               value="Điểm số"
               angle={-90}
               position="insideLeft"
               className="aura-chart-label"
+              fill="var(--aura-muted)"
               offset={10}
             />
           </YAxis>
 
-          <Tooltip />
+          <Tooltip
+            contentStyle={{
+              backgroundColor: 'var(--aura-surface)',
+              borderColor: 'var(--aura-border)',
+              borderRadius: '12px',
+              color: 'var(--aura-text)',
+            }}
+            labelStyle={{ color: 'var(--aura-text)', fontWeight: 700 }}
+            itemStyle={{ color: 'var(--aura-primary)' }}
+          />
           <Line
             type="monotone"
             dataKey="score"
-            stroke="#1890ff"
+            stroke="var(--aura-primary)"
             strokeWidth={2}
             activeDot={{ r: 8 }}
           />

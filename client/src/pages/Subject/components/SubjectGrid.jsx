@@ -20,7 +20,7 @@ export const SubjectGrid = ({
 }) => (
   <section className="flex min-w-0 flex-1 flex-col lg:row-start-2">
     {paginatedSubjects.length > 0 ? (
-      <section className="grid min-h-[2040px] grid-cols-1 content-start gap-6 md:min-h-[1008px] md:grid-cols-2 xl:min-h-[664px] xl:grid-cols-3">
+      <section className="grid grid-cols-1 content-start gap-6 md:grid-cols-2 xl:grid-cols-3">
         {paginatedSubjects.map((subject, index) => (
           <SubjectCard
             canToggleFavorite={canToggleFavorite}

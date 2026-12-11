@@ -6,7 +6,7 @@ export const VerifyEmailView = ({ message, navigate, status }) => {
   if (status === 'loading') {
     return (
       <PageLoadingState
-        className="bg-gray-50"
+        className="auth-page"
         label="Đang xác thực email..."
         minHeightClassName="min-h-screen"
       />
@@ -14,8 +14,8 @@ export const VerifyEmailView = ({ message, navigate, status }) => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-      <div className="bg-white rounded-2xl shadow-xl p-8 max-w-lg w-full">
+    <div className="auth-page min-h-screen flex items-center justify-center px-4 py-12">
+      <div className="auth-card rounded-2xl shadow-xl p-6 sm:p-8 max-w-lg w-full">
         <Result
           status={status === 'success' ? 'success' : 'error'}
           title={

@@ -9,16 +9,16 @@ export const LeaderboardTable = ({
   isLoading,
   texts,
 }) => (
-  <main className="lg:col-span-8 xl:col-span-9">
+  <div className="lg:col-span-8 xl:col-span-9">
     <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-sm">
-      <div className="grid grid-cols-12 gap-4 px-6 py-4 bg-gray-50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700">
-        <div className="col-span-2 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider pl-2">
+      <div className="grid grid-cols-12 gap-2 sm:gap-4 px-3 sm:px-6 py-4 bg-gray-50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700">
+        <div className="col-span-3 sm:col-span-2 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider pl-1 sm:pl-2">
           {texts.rankHeader || 'Hạng'}
         </div>
         <div className="col-span-6 text-left text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
           {texts.userHeader || 'Người dùng'}
         </div>
-        <div className="col-span-4 text-right text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+        <div className="col-span-3 sm:col-span-4 text-right text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
           {filterCriteria === 'total'
             ? texts.totalScoreShort || 'Tổng điểm'
             : texts.avgScoreShort || 'Điểm TB'}
@@ -44,5 +44,5 @@ export const LeaderboardTable = ({
         )}
       </div>
     </div>
-  </main>
+  </div>
 );

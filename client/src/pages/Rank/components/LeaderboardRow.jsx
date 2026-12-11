@@ -44,7 +44,7 @@ export const LeaderboardRow = ({ currentUserId, item, texts }) => {
         </div>
       )}
       <div
-        className={`grid grid-cols-12 items-center gap-4 px-6 py-4 transition-all duration-200
+        className={`grid grid-cols-12 items-center gap-2 sm:gap-4 px-3 sm:px-6 py-4 transition-all duration-200
           ${
             isCurrentUser
               ? 'relative z-10 m-2 rounded-2xl border border-primary/30 bg-primary/10 shadow-lg shadow-primary/10 ring-2 ring-primary/40 dark:bg-primary/20 dark:ring-primary/30'
@@ -52,8 +52,8 @@ export const LeaderboardRow = ({ currentUserId, item, texts }) => {
           }
         `}
       >
-        <div className="col-span-2 flex items-center gap-3">
-          <div className="min-w-10 text-center">
+        <div className="col-span-3 sm:col-span-2 flex items-center gap-1.5 sm:gap-3 min-w-0">
+          <div className="min-w-7 sm:min-w-10 text-center">
             <p className={getRankNumberStyle(item.displayPosition)}>
               {item.displayPosition}
             </p>
@@ -63,12 +63,16 @@ export const LeaderboardRow = ({ currentUserId, item, texts }) => {
               </span>
             )}
           </div>
-          {!item.isPinnedCurrentUser && renderRankIcon(item.rank)}
+          {!item.isPinnedCurrentUser && (
+            <span className="hidden sm:inline-flex shrink-0">
+              {renderRankIcon(item.rank)}
+            </span>
+          )}
         </div>
 
-        <div className="col-span-6 flex items-center gap-4">
+        <div className="col-span-6 flex items-center gap-2.5 sm:gap-4 min-w-0">
           <div
-            className={`size-10 shrink-0 overflow-hidden rounded-full border border-gray-200 bg-gray-100 dark:border-gray-600 dark:bg-gray-700
+            className={`size-9 sm:size-10 shrink-0 overflow-hidden rounded-full border border-gray-200 bg-gray-100 dark:border-gray-600 dark:bg-gray-700
               ${
                 isCurrentUser
                   ? 'ring-4 ring-primary/30 ring-offset-2 ring-offset-white dark:ring-offset-gray-800'
@@ -85,7 +89,7 @@ export const LeaderboardRow = ({ currentUserId, item, texts }) => {
             />
           </div>
           <div className="flex flex-col min-w-0">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
               <p
                 className={`text-sm truncate ${
                   isCurrentUser
@@ -96,7 +100,7 @@ export const LeaderboardRow = ({ currentUserId, item, texts }) => {
                 {item.username}
               </p>
               {isCurrentUser && (
-                <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">
+                <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">
                   Bạn
                 </span>
               )}
@@ -108,7 +112,7 @@ export const LeaderboardRow = ({ currentUserId, item, texts }) => {
           </div>
         </div>
 
-        <div className="col-span-4 text-right">
+        <div className="col-span-3 sm:col-span-4 text-right min-w-0">
           <p
             className={`text-base ${
               isCurrentUser

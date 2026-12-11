@@ -9,8 +9,8 @@ export default function QuestionPanelShell({
   onPrevious,
 }) {
   return (
-    <section className="aura-surface-panel col-span-12 flex min-h-[520px] flex-col rounded-2xl lg:col-span-6">
-      <div className="flex-grow p-6">{children}</div>
+    <section className="aura-surface-panel col-span-12 flex min-h-[520px] min-w-0 flex-col rounded-2xl lg:col-span-6">
+      <div className="min-w-0 flex-grow p-6">{children}</div>
       <div className="flex items-center justify-between border-t border-gray-200 p-4 dark:border-gray-700">
         <button
           onClick={onPrevious}

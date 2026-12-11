@@ -3,7 +3,7 @@ import SubjectProgressSection from 'pages/Account/components/roadmap/SubjectProg
 
 export default function LearningPathSection({ learningStats }) {
   return (
-    <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <section className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
       <SubjectProgressSection
         subjectProgress={learningStats?.subjectProgress || []}
       />
