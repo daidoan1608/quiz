@@ -8,7 +8,12 @@ export default function SubjectDetail() {
   const { error, isLoading, navigate, subjectData, texts } = detail;
 
   if (isLoading) {
-    return <PageLoadingState />;
+    return (
+      <PageLoadingState
+        type="list"
+        label="Đang tải chi tiết môn học..."
+      />
+    );
   }
 
   if (error || !subjectData) {

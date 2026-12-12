@@ -1,49 +1,127 @@
 import React from 'react';
 
+const LoadingLabelPill = ({ label }) =>
+  label ? (
+    <div className="mb-6 flex items-center">
+      <div className="inline-flex items-center gap-2.5 rounded-full border border-[var(--aura-border)]/70 bg-[var(--aura-surface)] px-4 py-1.5 text-sm font-medium text-[var(--aura-muted)] shadow-sm">
+        <span className="aura-loading-spinner aura-loading-spinner--sm shrink-0" />
+        <span>{label}</span>
+      </div>
+    </div>
+  ) : null;
+
 export const PageLoadingState = ({
   className = '',
   label,
   minHeightClassName = 'min-h-[60vh]',
-  type = 'cards', // 'cards' | 'list' | 'spinner'
-}) => (
-  <div className={`w-full aura-page-transition ${className}`}>
-    {label && (
-      <div className="mb-6 animate-pulse">
-        <h2 className="text-xl font-bold text-gray-800 dark:text-gray-200">{label}</h2>
-      </div>
-    )}
-    {type === 'cards' ? (
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="aura-surface-panel p-6 rounded-2xl border border-gray-200/60 dark:border-gray-800 space-y-4">
-            <div className="h-28 aura-shimmer-bg rounded-xl w-full" />
-            <div className="h-6 aura-shimmer-bg rounded-md w-3/4" />
-            <div className="h-4 aura-shimmer-bg rounded-md w-1/2" />
-            <div className="h-10 aura-shimmer-bg rounded-lg w-full mt-4" />
+  type = 'cards', // 'cards' | 'list' | 'profile' | 'spinner'
+}) => {
+  if (type === 'spinner') {
+    return (
+      <div
+        className={`aura-page-transition flex w-full items-center justify-center px-4 ${minHeightClassName} ${className}`}
+        role="status"
+        aria-live="polite"
+      >
+        <div className="flex flex-col items-center gap-4 rounded-2xl border border-[var(--aura-border)]/60 bg-[var(--aura-surface)]/90 px-8 py-6 shadow-sm backdrop-blur-sm">
+          <div className="relative flex items-center justify-center">
+            <div className="aura-loading-spinner" />
+            <span className="absolute h-2 w-2 rounded-full bg-primary/70 animate-pulse" />
           </div>
-        ))}
-      </div>
-    ) : type === 'list' ? (
-      <div className="space-y-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="aura-surface-panel p-4 rounded-xl border border-gray-200/60 dark:border-gray-800 flex items-center justify-between gap-4">
-            <div className="flex-1 space-y-2">
-              <div className="h-5 aura-shimmer-bg rounded w-1/3" />
-              <div className="h-4 aura-shimmer-bg rounded w-1/4" />
-            </div>
-            <div className="h-8 w-24 aura-shimmer-bg rounded-lg" />
-          </div>
-        ))}
-      </div>
-    ) : (
-      <div className={`aura-page-center ${minHeightClassName}`}>
-        <div className="flex flex-col items-center gap-4">
-          <div className="aura-loading-spinner" />
+          {label && (
+            <p className="text-sm font-medium text-[var(--aura-muted)]">
+              {label}
+            </p>
+          )}
         </div>
       </div>
-    )}
-  </div>
-);
+    );
+  }
+
+  return (
+    <div
+      className={`aura-page-transition mx-auto w-full max-w-screen-2xl px-4 py-8 sm:px-6 lg:px-8 ${className}`}
+      role="status"
+      aria-live="polite"
+    >
+      <LoadingLabelPill label={label} />
+
+      {type === 'profile' ? (
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
+          <div className="md:col-span-4 lg:col-span-3">
+            <div className="rounded-2xl border border-[var(--aura-border)]/60 bg-[var(--aura-surface)] p-6 shadow-sm">
+              <div className="flex flex-col items-center gap-3">
+                <div className="h-24 w-24 rounded-full aura-shimmer-bg" />
+                <div className="h-5 w-36 rounded-md aura-shimmer-bg" />
+                <div className="h-3.5 w-44 rounded-md aura-shimmer-bg" />
+                <div className="h-6 w-20 rounded-full aura-shimmer-bg" />
+              </div>
+              <div className="mt-6 space-y-2.5 border-t border-[var(--aura-border)]/50 pt-4">
+                <div className="h-10 w-full rounded-xl aura-shimmer-bg" />
+                <div className="h-10 w-full rounded-xl aura-shimmer-bg" />
+                <div className="h-10 w-full rounded-xl aura-shimmer-bg" />
+              </div>
+            </div>
+          </div>
+          <div className="md:col-span-8 lg:col-span-9">
+            <div className="rounded-2xl border border-[var(--aura-border)]/60 bg-[var(--aura-surface)] p-6 shadow-sm space-y-6">
+              <div className="h-7 w-48 rounded-lg aura-shimmer-bg" />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="space-y-2 rounded-xl border border-[var(--aura-border)]/40 p-4">
+                    <div className="h-3.5 w-24 rounded aura-shimmer-bg" />
+                    <div className="h-5 w-3/4 rounded aura-shimmer-bg" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : type === 'list' ? (
+        <div className="space-y-3.5">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div
+              key={i}
+              className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--aura-border)]/60 bg-[var(--aura-surface)] p-4 shadow-sm"
+            >
+              <div className="flex flex-1 items-center gap-3.5">
+                <div className="h-11 w-11 shrink-0 rounded-xl aura-shimmer-bg" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-4 w-2/5 rounded-md aura-shimmer-bg" />
+                  <div className="h-3.5 w-3/5 rounded-md aura-shimmer-bg" />
+                </div>
+              </div>
+              <div className="h-9 w-24 shrink-0 rounded-xl aura-shimmer-bg" />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div
+              key={i}
+              className="flex flex-col rounded-2xl border border-[var(--aura-border)]/60 bg-[var(--aura-surface)] p-5 shadow-sm"
+            >
+              <div className="mb-4 flex items-center justify-between">
+                <div className="h-12 w-12 rounded-xl aura-shimmer-bg" />
+                <div className="h-6 w-20 rounded-full aura-shimmer-bg" />
+              </div>
+              <div className="space-y-2.5">
+                <div className="h-5 w-4/5 rounded-md aura-shimmer-bg" />
+                <div className="h-3.5 w-full rounded-md aura-shimmer-bg" />
+                <div className="h-3.5 w-2/3 rounded-md aura-shimmer-bg" />
+              </div>
+              <div className="mt-6 flex items-center justify-between border-t border-[var(--aura-border)]/40 pt-4">
+                <div className="h-4 w-24 rounded-md aura-shimmer-bg" />
+                <div className="h-8 w-20 rounded-lg aura-shimmer-bg" />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
 
 export const SectionLoadingState = ({
   className = '',
@@ -51,19 +129,22 @@ export const SectionLoadingState = ({
   minHeightClassName = 'min-h-40',
   type = 'line', // 'line' | 'spinner'
 }) => (
-  <div className={`w-full ${className}`}>
+  <div className={`w-full ${className}`} role="status" aria-live="polite">
     {type === 'line' ? (
       <div className="space-y-3 p-4">
-        <div className="h-4 aura-shimmer-bg rounded w-full" />
-        <div className="h-4 aura-shimmer-bg rounded w-5/6" />
-        <div className="h-4 aura-shimmer-bg rounded w-3/4" />
+        {label && (
+          <div className="mb-2 flex items-center gap-2 text-xs font-medium text-[var(--aura-muted)]">
+            <span className="aura-loading-spinner aura-loading-spinner--sm shrink-0" />
+            <span>{label}</span>
+          </div>
+        )}
+        <div className="h-3.5 w-full rounded-md aura-shimmer-bg" />
+        <div className="h-3.5 w-5/6 rounded-md aura-shimmer-bg" />
+        <div className="h-3.5 w-2/3 rounded-md aura-shimmer-bg" />
       </div>
     ) : (
-      <div
-        className={`flex ${minHeightClassName} items-center justify-center`}
-        role="status"
-      >
-        <div className="flex flex-col items-center gap-3 text-gray-500 dark:text-gray-300">
+      <div className={`flex ${minHeightClassName} items-center justify-center`}>
+        <div className="flex flex-col items-center gap-3 text-[var(--aura-muted)]">
           <div className="aura-loading-spinner !h-8 !w-8" />
           {label && <p className="text-sm font-medium">{label}</p>}
         </div>

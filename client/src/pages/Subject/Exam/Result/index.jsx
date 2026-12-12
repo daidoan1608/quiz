@@ -43,7 +43,13 @@ export default function ResultExam() {
   const result = useExamResult();
 
   if (result.loading) {
-    return <PageLoadingState minHeightClassName="h-screen" />;
+    return (
+      <PageLoadingState
+        type="spinner"
+        label="Đang tải kết quả..."
+        minHeightClassName="min-h-[60vh]"
+      />
+    );
   }
 
   if (result.error) {

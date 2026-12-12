@@ -9,6 +9,7 @@ export default function Exam() {
   if (examAttempt.isLoading) {
     return (
       <PageLoadingState
+        type="spinner"
         label={examAttempt.texts.loadingExam || 'Đang tải đề thi...'}
       />
     );

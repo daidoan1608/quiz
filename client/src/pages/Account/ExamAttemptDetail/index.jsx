@@ -8,7 +8,11 @@ export default function ResultExam() {
 
   if (detail.loading) {
     return (
-      <PageLoadingState label="Đang tải kết quả..." minHeightClassName="h-screen" />
+      <PageLoadingState
+        type="spinner"
+        label="Đang tải kết quả..."
+        minHeightClassName="min-h-[60vh]"
+      />
     );
   }
 

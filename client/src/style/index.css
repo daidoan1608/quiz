@@ -199,15 +199,25 @@
 }
 
 .aura-shimmer-bg {
-  background: linear-gradient(90deg, var(--aura-surface-2) 25%, var(--aura-border) 37%, var(--aura-surface-2) 63%);
+  background: linear-gradient(
+    90deg,
+    rgba(148, 163, 184, 0.14) 25%,
+    rgba(148, 163, 184, 0.28) 50%,
+    rgba(148, 163, 184, 0.14) 75%
+  );
   background-size: 200% 100%;
-  animation: aura-shimmer 1.4s ease infinite;
+  animation: aura-shimmer 1.75s ease-in-out infinite;
 }
 
 .dark .aura-shimmer-bg {
-  background: linear-gradient(90deg, #1b263b 25%, #2a3a54 37%, #1b263b 63%);
+  background: linear-gradient(
+    90deg,
+    rgba(148, 163, 184, 0.08) 25%,
+    rgba(148, 163, 184, 0.18) 50%,
+    rgba(148, 163, 184, 0.08) 75%
+  );
   background-size: 200% 100%;
-  animation: aura-shimmer 1.4s ease infinite;
+  animation: aura-shimmer 1.75s ease-in-out infinite;
 }
 
 /* Dark mode shadow overrides to prevent neon glow */
@@ -473,13 +483,18 @@
   }
 
   .aura-loading-spinner {
-    width: 48px;
-    height: 48px;
-    border: 2px solid transparent;
+    width: 40px;
+    height: 40px;
+    border: 3px solid rgba(var(--primary-color), 0.16);
     border-top-color: rgb(var(--primary-color));
-    border-bottom-color: rgb(var(--primary-color));
     border-radius: 9999px;
-    animation: aura-spin 1s linear infinite;
+    animation: aura-spin 0.75s cubic-bezier(0.5, 0.15, 0.5, 0.85) infinite;
+  }
+
+  .aura-loading-spinner--sm {
+    width: 16px;
+    height: 16px;
+    border-width: 2px;
   }
 
   .aura-tap-pop {

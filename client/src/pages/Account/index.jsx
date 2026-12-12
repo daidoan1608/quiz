@@ -7,7 +7,7 @@ const Account = () => {
   const accountPage = useAccountPage();
 
   if (accountPage.loading) {
-    return <PageLoadingState minHeightClassName="flex-1" />;
+    return <PageLoadingState type="profile" minHeightClassName="flex-1" />;
   }
 
   return <AccountView {...accountPage} />;

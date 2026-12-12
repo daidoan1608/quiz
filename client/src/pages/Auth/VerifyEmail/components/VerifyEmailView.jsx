@@ -7,6 +7,7 @@ export const VerifyEmailView = ({ message, navigate, status }) => {
   if (status === 'loading') {
     return (
       <PageLoadingState
+        type="spinner"
         className="auth-page"
         label="Đang xác thực email..."
         minHeightClassName="min-h-screen"

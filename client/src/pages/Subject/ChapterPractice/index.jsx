@@ -50,12 +50,12 @@ export default function ChapterPractice() {
   if (practice.isLoading) {
     content = (
       <PageLoadingState
-        className="aura-surface-panel text-gray-600 dark:text-gray-300"
+        type="spinner"
         label={
           practice.texts.loadingPracticeQuestions ||
           'Đang tải câu hỏi ôn tập...'
         }
-        minHeightClassName="min-h-48"
+        minHeightClassName="min-h-64"
       />
     );
   } else if (practice.hasRequested && !practice.questions.length) {
