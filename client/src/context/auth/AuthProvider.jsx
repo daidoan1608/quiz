@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useMemo } from 'react';
-import { PageLoadingState } from 'components/common/PageState';
 import { isClientUser } from './authState';
 import { useAuthSession } from './useAuthSession';
 
@@ -7,7 +6,7 @@ const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
   const authSession = useAuthSession();
-  const { loading, role } = authSession;
+  const { role } = authSession;
 
   const contextValue = useMemo(
     () => ({
@@ -21,7 +20,7 @@ export const AuthProvider = ({ children }) => {
 
   return (
     <AuthContext.Provider value={contextValue}>
-      {loading ? <PageLoadingState label="Đang khởi tạo phiên đăng nhập..." /> : children}
+      {children}
     </AuthContext.Provider>
   );
 };

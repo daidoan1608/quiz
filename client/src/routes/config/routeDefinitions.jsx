@@ -1,4 +1,5 @@
 import React, { lazy } from 'react';
+import Home from 'pages/Home';
 
 const Account = lazy(() => import('pages/Account'));
 const ExamAttemptDetail = lazy(() => import('pages/Account/ExamAttemptDetail'));
@@ -7,7 +8,6 @@ const Login = lazy(() => import('pages/Auth/Login'));
 const RegisterForm = lazy(() => import('pages/Auth/Register'));
 const VerifyEmail = lazy(() => import('pages/Auth/VerifyEmail'));
 const Documents = lazy(() => import('pages/Documents'));
-const Home = lazy(() => import('pages/Home'));
 const Notifications = lazy(() => import('pages/Notifications'));
 const Privacy = lazy(() => import('pages/Privacy'));
 const Rank = lazy(() => import('pages/Rank'));

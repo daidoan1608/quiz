@@ -30,6 +30,12 @@ describe('mediaUrl utility', () => {
     expect(resolveMediaUrl('avatars/avatar_123.png', 'https://api.example.com')).toBe('https://api.example.com/avatars/avatar_123.png');
   });
 
+  it('falls back to api root when baseUrl is empty string', () => {
+    expect(resolveMediaUrl('/avatars/avatar_123.png', '')).toBe(
+      resolveMediaUrl('/avatars/avatar_123.png')
+    );
+  });
+
   it('returns empty string for falsy input', () => {
     expect(resolveMediaUrl('')).toBe('');
     expect(resolveMediaUrl(null)).toBe('');

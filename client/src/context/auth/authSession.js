@@ -10,6 +10,9 @@ export const hydrateAuthSession = async (authApi) => {
     const currentUser = await authApi.getCurrentUser();
     return currentUser;
   } catch (error) {
+    if (error?.response?.status !== 401) {
+      throw error;
+    }
     await authApi.refreshSession();
     return authApi.getCurrentUser();
   }

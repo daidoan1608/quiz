@@ -7,11 +7,12 @@ export const getApiRoot = () => CLIENT_API_ROOT || DEFAULT_API_ROOT;
 
 export const isAbsoluteUrl = (url) => /^(?:https?:\/\/|data:|blob:)/i.test(url || "");
 
-export const resolveMediaUrl = (url, baseUrl = getApiRoot()) => {
+export const resolveMediaUrl = (url, baseUrl) => {
   if (!url) return "";
   if (url === "/avatars/default.png" || url.endsWith("/avatars/default.png")) {
     return DEFAULT_AVATAR_URL;
   }
   if (isAbsoluteUrl(url)) return url;
-  return `${baseUrl || ""}${url.startsWith("/") ? "" : "/"}${url}`;
+  const effectiveBaseUrl = baseUrl || getApiRoot();
+  return `${effectiveBaseUrl}${url.startsWith("/") ? "" : "/"}${url}`;
 };

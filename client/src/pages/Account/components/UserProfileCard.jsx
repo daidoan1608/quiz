@@ -35,6 +35,7 @@ export default function UserProfileCard({
       <div className="flex flex-col items-center text-center">
         <div className="relative group">
           <img
+            key={avatarSrc}
             src={avatarSrc}
             alt={user?.fullName || user?.username || 'User Avatar'}
             className="h-24 w-24 rounded-full object-cover ring-4 ring-primary/20 dark:ring-primary/40 bg-gray-100 dark:bg-gray-700 transition-all duration-300"

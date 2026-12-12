@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { appMessage } from 'utils/appMessage';
 import { accountApi } from 'api/services/accountApi';
@@ -28,7 +28,9 @@ export const useAccountPage = () => {
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
-  const { updateAvatar, avatarUrl, authProvider, hasPassword } = useAuth();
+  const { user: authUserId, updateAvatar, avatarUrl, authProvider, hasPassword } = useAuth();
+  const avatarUrlRef = useRef(avatarUrl);
+  avatarUrlRef.current = avatarUrl;
   const navigate = useNavigate();
   const { texts } = useLanguage();
   const requireUserId = useRequireAccountUser({
@@ -36,7 +38,7 @@ export const useAccountPage = () => {
   });
 
   const fetchAccountData = useCallback(async () => {
-    const userId = await requireUserId();
+    const userId = authUserId || (await requireUserId());
     if (!userId) {
       setLoading(false);
       return;
@@ -47,7 +49,7 @@ export const useAccountPage = () => {
       const accountData = await accountApi.getOverview(userId);
       const syncedAvatarUrl = resolveAvatarUrl({
         userData: accountData.user,
-        avatarUrl,
+        avatarUrl: avatarUrlRef.current,
       });
 
       setUser({
@@ -67,7 +69,7 @@ export const useAccountPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [authProvider, avatarUrl, hasPassword, requireUserId]);
+  }, [authProvider, authUserId, hasPassword, requireUserId]);
 
   useEffect(() => {
     fetchAccountData();
