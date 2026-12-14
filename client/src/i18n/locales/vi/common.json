@@ -247,6 +247,10 @@
   "currentQuestion": "Câu hiện tại",
   "answered": "Đã trả lời",
   "notAnswered": "Chưa làm",
+  "marked": "Đã đánh dấu",
+  "loadingPracticeQuestions": "Đang tải câu hỏi ôn tập...",
+  "noPracticeQuestionsForChapter": "Chưa có câu hỏi ôn tập cho chương này.",
+  "wrongPassword": "Mật khẩu không đúng",
   "home": {
     "hero": {
       "mascotName": "Mèo Trợ Lý",

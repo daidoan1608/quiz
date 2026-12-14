@@ -247,6 +247,10 @@
   "currentQuestion": "Current question",
   "answered": "Answered",
   "notAnswered": "Not answered",
+  "marked": "Marked",
+  "loadingPracticeQuestions": "Loading practice questions...",
+  "noPracticeQuestionsForChapter": "No practice questions available for this chapter.",
+  "wrongPassword": "Incorrect password",
   "home": {
     "hero": {
       "mascotName": "Cat Assistant",
