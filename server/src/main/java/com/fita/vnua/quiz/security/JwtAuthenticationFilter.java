@@ -22,15 +22,37 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
 @Slf4j
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
+    private static final Set<String> SKIPPED_EXACT_PATHS = Set.of(
+            "/api/v1/auth/login",
+            "/api/v1/auth/register",
+            "/api/v1/auth/google",
+            "/api/v1/auth/verify-email",
+            "/api/v1/auth/refresh",
+            "/api/v1/auth/logout"
+    );
+
     private final JwtTokenUtil jwtTokenUtil;
     private final CustomUserDetailsService userDetailsService;
     private final ObjectMapper objectMapper;
     private final ProblemDetailsFactory problemDetailsFactory;
+
+    @Override
+    protected boolean shouldNotFilter(@NonNull HttpServletRequest request) {
+        String path = request.getRequestURI();
+        if (path == null) {
+            return false;
+        }
+        return SKIPPED_EXACT_PATHS.contains(path)
+                || path.startsWith("/api/v1/otp/")
+                || path.equals("/actuator/health")
+                || path.startsWith("/actuator/health/");
+    }
 
     @Override
     protected void doFilterInternal(
@@ -69,6 +91,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
         } catch (CustomApiException ex) {
             log.debug("JWT authentication failed on {} {}: {}", request.getMethod(), request.getRequestURI(), ex.getCode());
+            if (request.getRequestURI() != null && request.getRequestURI().startsWith("/api/v1/public/")) {
+                SecurityContextHolder.clearContext();
+                filterChain.doFilter(request, response);
+                return;
+            }
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
             response.setCharacterEncoding("UTF-8");
