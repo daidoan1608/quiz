@@ -1,5 +1,4 @@
-﻿import { appMessage } from 'utils/appMessage';
-import { useNavigate } from 'react-router-dom';
+﻿import { useNavigate } from 'react-router-dom';
 import { useFavorites } from 'context/favorites/FavoritesContext';
 
 export const useFavoritesModal = ({ onClose }) => {
@@ -13,7 +12,6 @@ export const useFavoritesModal = ({ onClose }) => {
 
   const handleDelete = (subjectId, subjectName) => {
     toggleFavorite(subjectId, subjectName);
-    appMessage.success('Đã xóa khỏi danh sách yêu thích.');
   };
 
   const handleOpenSubject = (subjectId) => {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { authApi } from 'api/services/authApi';
 import { getApiErrorMessage } from 'api/http/apiError';
@@ -8,23 +8,33 @@ export const useVerifyEmail = () => {
   const [status, setStatus] = useState('loading');
   const [message, setMessage] = useState('');
   const navigate = useNavigate();
+  const verifiedTokenRef = useRef(null);
+  const token = searchParams.get('token');
 
   useEffect(() => {
-    const token = searchParams.get('token');
     if (!token) {
       setStatus('error');
       setMessage('Thiếu token xác thực email.');
-      return;
+      return undefined;
     }
+
+    if (verifiedTokenRef.current === token) {
+      return undefined;
+    }
+    verifiedTokenRef.current = token;
+
+    let active = true;
 
     const verify = async () => {
       try {
         await authApi.verifyEmail(token);
+        if (!active) return;
         setStatus('success');
         setMessage(
           'Email đã được xác thực thành công. Bạn có thể đăng nhập ngay.'
         );
       } catch (error) {
+        if (!active) return;
         setStatus('error');
         setMessage(
           getApiErrorMessage(
@@ -36,7 +46,11 @@ export const useVerifyEmail = () => {
     };
 
     verify();
-  }, [searchParams]);
+
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   return {
     message,

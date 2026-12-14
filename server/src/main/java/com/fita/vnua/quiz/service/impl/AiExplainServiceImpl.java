@@ -12,6 +12,7 @@ import com.fita.vnua.quiz.security.InMemoryRateLimiter;
 import com.fita.vnua.quiz.service.AiExplainService;
 import com.fita.vnua.quiz.service.ai.AiClient;
 import com.fita.vnua.quiz.service.ai.AiClientRouter;
+import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -23,8 +24,10 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.stream.Collectors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @Slf4j
 @Service
@@ -32,12 +35,24 @@ import java.util.stream.Collectors;
 public class AiExplainServiceImpl implements AiExplainService {
 
     private static final long SSE_TIMEOUT_MS = 90_000L;
+    private static final AtomicInteger STREAM_THREAD_SEQ = new AtomicInteger(1);
+
+    private final ExecutorService streamExecutor = Executors.newCachedThreadPool(runnable -> {
+        Thread thread = new Thread(runnable, "ai-explain-sse-" + STREAM_THREAD_SEQ.getAndIncrement());
+        thread.setDaemon(true);
+        return thread;
+    });
 
     private final QuestionRepository questionRepository;
     private final AiClientRouter aiClientRouter;
     private final AiProperties aiProperties;
     private final InMemoryRateLimiter rateLimiter;
     private final StringRedisTemplate stringRedisTemplate;
+
+    @PreDestroy
+    void shutdownStreamExecutor() {
+        streamExecutor.shutdown();
+    }
 
     private static final String SYSTEM_PROMPT = """
             Bạn là trợ giảng đại học của Học viện Nông nghiệp Việt Nam (VNUA).
@@ -183,7 +198,7 @@ public class AiExplainServiceImpl implements AiExplainService {
                     }
                 }
             }
-        });
+        }, streamExecutor);
 
         return emitter;
     }

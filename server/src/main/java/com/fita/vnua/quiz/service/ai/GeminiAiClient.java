@@ -227,7 +227,7 @@ public class GeminiAiClient implements AiClient {
         int maxOutputTokens = aiProperties.getGemini().getMaxOutputTokens() != null
                 && aiProperties.getGemini().getMaxOutputTokens() > 0
                 ? aiProperties.getGemini().getMaxOutputTokens()
-                : 1024;
+                : 2048;
 
         Map<String, Object> generationConfig = new HashMap<>();
         generationConfig.put("temperature", 0.3);

@@ -21,7 +21,7 @@ export const useHomePage = () => {
   const [learningStats, setLearningStats] = useState(() => buildLearningStats([]));
 
   const { t } = useLanguage();
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, fullName } = useAuth();
   const navigate = useNavigate();
   const userId = getCurrentUserId();
 
@@ -93,6 +93,7 @@ export const useHomePage = () => {
   return {
     displayedAttempts,
     displayedSubjects,
+    fullName,
     handleContinueAttempt,
     handleSelectSubject,
     handleStartLearning,

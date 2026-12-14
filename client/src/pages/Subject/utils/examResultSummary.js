@@ -48,8 +48,10 @@ export const buildResultSummary = ({ examData, totalQuestions, userAnswers }) =>
     Math.round((calculatedCorrect / totalForPercentage) * 100) || 0;
   const wrongPercentageOnTotal =
     Math.round((wrongAnswers / totalForPercentage) * 100) || 0;
-  const skippedPercentageOnTotal =
-    100 - correctPercentageOnTotal - wrongPercentageOnTotal;
+  const skippedPercentageOnTotal = Math.max(
+    0,
+    100 - correctPercentageOnTotal - wrongPercentageOnTotal
+  );
 
   return {
     accuracyOnAnswered,

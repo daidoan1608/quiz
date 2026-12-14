@@ -5,11 +5,11 @@ import { useAuth } from 'context/auth/AuthProvider';
 import { getCurrentUserId } from 'utils/storage';
 
 export const useFavoritesState = () => {
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, user } = useAuth();
   const [favorites, setFavorites] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const userId = getCurrentUserId();
+  const userId = user || getCurrentUserId();
 
   const loadFavorites = useCallback(async () => {
     setLoading(true);

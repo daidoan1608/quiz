@@ -8,9 +8,11 @@ export const useNotificationRealtime = ({
 }) => {
   const [realtimeConnected, setRealtimeConnected] = useState(false);
   const stompClientRef = useRef(null);
+  const hasConnectedOnceRef = useRef(false);
 
   useEffect(() => {
     if (!isLoggedIn) {
+      hasConnectedOnceRef.current = false;
       if (stompClientRef.current) {
         stompClientRef.current.deactivate();
         stompClientRef.current = null;
@@ -35,8 +37,11 @@ export const useNotificationRealtime = ({
             }
             setRealtimeConnected(true);
             subscribeNotificationTopics(client, addRealtimeNotification);
-            fetchNotifications();
-            fetchUnreadCount();
+            if (hasConnectedOnceRef.current) {
+              fetchNotifications();
+            } else {
+              hasConnectedOnceRef.current = true;
+            }
           },
           onStompError: (frame) => {
             setRealtimeConnected(false);

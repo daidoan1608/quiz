@@ -1,5 +1,6 @@
 ﻿import { useCallback, useEffect, useState } from 'react';
 import { appMessage } from 'utils/appMessage';
+import { accountApi } from 'api/services/accountApi';
 import { authApi } from 'api/services/authApi';
 import { cacheUser, clearAuthStorage } from 'api/http/authStorage';
 import { setStorageItem, storageKeys } from 'utils/storage';
@@ -17,6 +18,7 @@ export const useAuthSession = () => {
 
   const clearSessionState = useCallback(() => {
     clearAuthStorage();
+    accountApi.invalidateOverviewCache();
     setAuthState(AUTH_EMPTY_STATE);
   }, []);
 
@@ -82,6 +84,23 @@ export const useAuthSession = () => {
     }));
   }, []);
 
+  const updateFullName = useCallback((newFullName) => {
+    if (!newFullName) return;
+    setStorageItem(storageKeys.fullName, newFullName);
+    setAuthState((prev) => ({
+      ...prev,
+      fullName: newFullName,
+    }));
+  }, []);
+
+  const markHasPassword = useCallback(() => {
+    setStorageItem(storageKeys.hasPassword, 'true');
+    setAuthState((prev) => ({
+      ...prev,
+      hasPassword: true,
+    }));
+  }, []);
+
   const logout = useCallback(async () => {
     markExplicitLogout();
     try {
@@ -102,7 +121,9 @@ export const useAuthSession = () => {
     loading,
     login,
     logout,
+    markHasPassword,
     updateAvatar,
+    updateFullName,
   };
 };
 

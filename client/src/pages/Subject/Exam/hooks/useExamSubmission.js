@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { appMessage } from 'utils/appMessage';
+import { accountApi } from 'api/services/accountApi';
 import { examApi } from 'api/services/examApi';
 import { removeStorageItem } from 'utils/storage';
 import { buildUserAnswerDtos } from '../utils/buildUserAnswerDtos';
@@ -46,6 +47,7 @@ export const useExamSubmission = ({
 
       if (response.status === 200) {
         setUserExamId(null);
+        accountApi.invalidateOverviewCache(userId);
         if (examDraftKey) removeStorageItem(examDraftKey);
         appMessage.success('Nộp bài thành công!');
         const submittedUserExamId = response.data.data.userExamId;
@@ -56,7 +58,7 @@ export const useExamSubmission = ({
               examId,
               subjectId,
               userExamId: submittedUserExamId,
-              timeTaken: duration * 60 - (timeLeft || 0),
+              timeTaken: Math.max(0, (duration || 0) * 60 - (timeLeft || 0)),
               totalQuestions: questions.length,
             },
           }

@@ -58,14 +58,14 @@ export const AccountView = ({
       </aside>
 
       <div className="md:col-span-8 lg:col-span-9">
-        <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
-          <div className="flex items-center justify-between mb-6 border-b border-gray-200 dark:border-gray-700 pb-4">
-            <h2 className="text-2xl font-bold">
-              {isPersonalSection
-                ? texts.personalInfo || 'Thông tin cá nhân'
-                : texts.learningRoadmap || 'Lộ trình học tập'}
-            </h2>
-          </div>
+        <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 sm:p-7 shadow-[0_1px_3px_rgba(15,23,42,0.05),0_10px_20px_-10px_rgba(15,23,42,0.06)] border border-gray-200/80 dark:border-gray-700">
+          {!isPersonalSection && (
+            <div className="flex items-center justify-between mb-6 border-b border-gray-200 dark:border-gray-700 pb-4">
+              <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.01em]">
+                {texts.learningRoadmap || 'Lộ trình học tập'}
+              </h2>
+            </div>
+          )}
           {isPersonalSection ? (
             <>
               <PersonalInfo

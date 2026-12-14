@@ -15,15 +15,12 @@ const PersonalInfo = ({ user, onSave, saving, texts }) => {
   const fields = createProfileFields({ formValues, handleChange, texts, user });
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="rounded-xl border border-gray-200 bg-gray-50 p-5 dark:border-gray-700 dark:bg-gray-700/30"
-    >
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="flex items-center gap-2 text-lg font-bold text-gray-900 dark:text-white">
+    <form onSubmit={handleSubmit}>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-4 dark:border-gray-700">
+        <h2 className="flex items-center gap-2.5 text-xl sm:text-2xl font-bold tracking-[-0.01em] text-gray-900 dark:text-white">
           <span className="material-symbols-outlined text-primary">person</span>
           {texts.personalInfo || 'Thông tin cá nhân'}
-        </h3>
+        </h2>
         <PersonalInfoActions
           isEditing={isEditing}
           onCancel={handleCancel}

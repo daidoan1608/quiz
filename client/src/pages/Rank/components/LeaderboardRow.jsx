@@ -1,4 +1,5 @@
 import React from 'react';
+import { resolveMediaUrl } from 'utils/mediaUrl';
 
 const DEFAULT_AVATAR = '/images/default_avatar.svg';
 
@@ -81,11 +82,14 @@ export const LeaderboardRow = ({ currentUserId, item, texts }) => {
             `}
           >
             <img
-              src={item.avatarUrl || DEFAULT_AVATAR}
+              src={resolveMediaUrl(item.avatarUrl) || DEFAULT_AVATAR}
               alt={item.username || 'User avatar'}
               className="h-full w-full object-cover"
               decoding="async"
               loading="lazy"
+              onError={(event) => {
+                event.currentTarget.src = DEFAULT_AVATAR;
+              }}
             />
           </div>
           <div className="flex flex-col min-w-0">

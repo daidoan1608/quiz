@@ -1,5 +1,6 @@
 ﻿import { useEffect } from 'react';
 import { appMessage } from 'utils/appMessage';
+import { accountApi } from 'api/services/accountApi';
 import { examApi } from 'api/services/examApi';
 import { readExamDraft } from '../utils/examAttemptDraft';
 import {
@@ -46,7 +47,10 @@ export const useLoadExamAttempt = ({
         setTitle(data.title);
         setDuration(data.duration);
         setQuestions(examQuestions);
-        if (attempt?.userExamId) setUserExamId(attempt.userExamId);
+        if (attempt?.userExamId) {
+          setUserExamId(attempt.userExamId);
+          accountApi.invalidateOverviewCache(userId);
+        }
 
         const fallbackStartTime =
           attempt?.startTime || locationState?.startTime || new Date().toISOString();

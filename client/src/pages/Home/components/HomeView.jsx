@@ -9,6 +9,7 @@ import TeamSection from './TeamSection';
 export const HomeView = ({
   displayedAttempts,
   displayedSubjects,
+  fullName,
   handleContinueAttempt,
   handleSelectSubject,
   handleStartLearning,
@@ -17,28 +18,40 @@ export const HomeView = ({
   t,
 }) => (
   <div className="flex flex-col w-full min-h-screen bg-background-light dark:bg-background-dark transition-colors duration-300">
-    <PageContainer className="flex flex-1 flex-col gap-12 py-6 sm:py-8 lg:py-12">
-        <HeroSection t={t} onStart={handleStartLearning} />
+    <PageContainer className="flex flex-1 flex-col gap-12 py-6 sm:py-8 lg:py-10">
+      <HeroSection
+        attempts={displayedAttempts}
+        fullName={fullName}
+        isLoggedIn={isLoggedIn}
+        learningStats={learningStats}
+        onContinueAttempt={handleContinueAttempt}
+        onSelectSubject={handleSelectSubject}
+        onStart={handleStartLearning}
+        subjects={displayedSubjects}
+        t={t}
+      />
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-          <div className="lg:col-span-2 flex flex-col gap-10">
-            <LearningPathSection learningStats={learningStats} />
-            <SubjectsSection
-              subjects={displayedSubjects}
-              t={t}
-              onSelectSubject={handleSelectSubject}
-            />
-          </div>
-
-          <InProgressSidebar
-            attempts={displayedAttempts}
-            isLoggedIn={isLoggedIn}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-10">
+        <div className="lg:col-span-2 flex flex-col gap-10">
+          <SubjectsSection
+            subjects={displayedSubjects}
             t={t}
-            onContinueAttempt={handleContinueAttempt}
+            onSelectSubject={handleSelectSubject}
           />
+          {isLoggedIn && (
+            <LearningPathSection learningStats={learningStats} />
+          )}
         </div>
 
-        <TeamSection t={t} />
+        <InProgressSidebar
+          attempts={displayedAttempts}
+          isLoggedIn={isLoggedIn}
+          t={t}
+          onContinueAttempt={handleContinueAttempt}
+        />
+      </div>
+
+      <TeamSection t={t} />
     </PageContainer>
   </div>
 );

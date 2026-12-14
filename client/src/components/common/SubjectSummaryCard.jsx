@@ -30,22 +30,24 @@ export const SubjectSummaryCard = ({
       tabIndex={onClick ? 0 : undefined}
       className={`subject-card aura-surface-panel aura-surface-panel-hover group flex ${minHeightClassName} w-full cursor-pointer flex-col gap-5 p-6 text-left ${className}`}
     >
-      <div className="flex items-start justify-between gap-4">
-        {icon && (
-          <div className="aura-primary-icon-box aura-primary-icon-box--hover h-14 w-14 rounded-xl">
-            {icon}
-          </div>
-        )}
-        {(status || actions) && (
-          <div className="flex items-center gap-2">
-            {status}
-            {actions}
-          </div>
-        )}
-      </div>
+      {(icon || status || actions) && (
+        <div className="flex items-start justify-between gap-4">
+          {icon && (
+            <div className="aura-primary-icon-box aura-primary-icon-box--hover h-12 w-12 rounded-xl">
+              {icon}
+            </div>
+          )}
+          {(status || actions) && (
+            <div className="flex items-center gap-2 ml-auto">
+              {status}
+              {actions}
+            </div>
+          )}
+        </div>
+      )}
 
-      <div className="space-y-2">
-        <h3 className="line-clamp-2 min-h-[3.75rem] text-2xl font-bold leading-tight text-gray-950 transition-colors group-hover:text-primary dark:text-white">
+      <div className="space-y-1.5">
+        <h3 className="line-clamp-2 text-xl font-bold leading-snug tracking-[-0.01em] text-gray-950 transition-colors group-hover:text-primary dark:text-white">
           {subjectName}
         </h3>
         {subtitle && (

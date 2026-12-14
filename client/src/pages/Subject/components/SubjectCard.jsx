@@ -48,11 +48,11 @@ export const SubjectCard = ({
         </button>
       }
       icon={
-        <span className="material-symbols-outlined text-[32px]">
+        <span className="material-symbols-outlined text-[26px]">
           {subjectIcons[index % subjectIcons.length]}
         </span>
       }
-      minHeightClassName="h-[320px]"
+      minHeightClassName="min-h-[240px]"
       onClick={() => onOpen(subject)}
       progress={{ value: progress }}
       progressLabel={texts.readiness || 'Mức độ sẵn sàng'}

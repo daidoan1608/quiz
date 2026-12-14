@@ -65,6 +65,7 @@ export const useExamAttempt = () => {
   );
   const { flushPendingSaves, handleAnswerSelect } = useExamAnswerAutosave({
     currentQuestionIndex,
+    endTimeRef,
     questions,
     selectedAnswers,
     setSelectedAnswers,
@@ -213,6 +214,7 @@ export const useExamAttempt = () => {
 
   useExamProgressAutosave({
     currentQuestionIndex,
+    endTimeRef,
     isDraftReady,
     timeLeft,
     userExamId,

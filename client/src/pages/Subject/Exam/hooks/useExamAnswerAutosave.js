@@ -6,6 +6,7 @@ import { createExamAnswerSaveQueue } from './examAnswerSaveQueue';
 
 export const useExamAnswerAutosave = ({
   currentQuestionIndex,
+  endTimeRef,
   questions,
   selectedAnswers,
   setSelectedAnswers,
@@ -15,6 +16,7 @@ export const useExamAnswerAutosave = ({
   const saveAnswerQueueRef = useRef(null);
   const userExamIdRef = useRef(null);
   const selectedAnswersRef = useRef(selectedAnswers);
+  const timeLeftRef = useRef(timeLeft);
 
   if (!saveAnswerQueueRef.current) {
     saveAnswerQueueRef.current = createExamAnswerSaveQueue((error) => {
@@ -23,6 +25,7 @@ export const useExamAnswerAutosave = ({
   }
 
   selectedAnswersRef.current = selectedAnswers;
+  timeLeftRef.current = timeLeft;
 
   useEffect(() => {
     userExamIdRef.current = userExamId;
@@ -34,18 +37,22 @@ export const useExamAnswerAutosave = ({
       const question = questions[questionIndex];
       if (!attemptId || !question) return;
 
+      const liveRemainingTime = endTimeRef?.current
+        ? Math.max(0, Math.floor((endTimeRef.current - Date.now()) / 1000))
+        : (timeLeftRef.current ?? 0);
+
       const payload = buildSaveAnswerPayload({
         answerValue,
         question,
         questionIndex,
-        remainingTime: timeLeft ?? 0,
+        remainingTime: liveRemainingTime,
       });
 
       saveAnswerQueueRef.current.enqueue(question.questionId, () =>
         examApi.saveAnswer(attemptId, payload)
       );
     },
-    [questions, timeLeft]
+    [endTimeRef, questions]
   );
 
   const handleAnswerSelect = useCallback(

@@ -7,21 +7,46 @@ export const useExamCountdown = ({
   setTimeLeft,
   timeLeft,
 }) => {
-  useEffect(() => {
-    if (timeLeft === null || !endTimeRef.current || !isDraftReady) return;
+  const hasTimer = timeLeft !== null;
 
-    const timerId = setInterval(() => {
+  useEffect(() => {
+    if (!hasTimer || !endTimeRef.current || !isDraftReady) return undefined;
+
+    let timerId = null;
+    let hasTriggeredTimeoutSubmit = false;
+
+    const syncRemainingTime = () => {
+      if (!endTimeRef.current) return;
       const remaining = Math.max(
         0,
         Math.floor((endTimeRef.current - Date.now()) / 1000)
       );
       setTimeLeft(remaining);
-      if (remaining <= 0) {
-        clearInterval(timerId);
+      if (remaining <= 0 && !hasTriggeredTimeoutSubmit) {
+        hasTriggeredTimeoutSubmit = true;
+        if (timerId) {
+          clearInterval(timerId);
+          timerId = null;
+        }
         handleSubmitRef.current?.();
       }
-    }, 1000);
+    };
 
-    return () => clearInterval(timerId);
-  }, [endTimeRef, handleSubmitRef, isDraftReady, setTimeLeft, timeLeft]);
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        syncRemainingTime();
+      }
+    };
+
+    syncRemainingTime();
+    timerId = setInterval(syncRemainingTime, 1000);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    window.addEventListener('focus', handleVisibilityOrFocus);
+
+    return () => {
+      if (timerId) clearInterval(timerId);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+    };
+  }, [endTimeRef, handleSubmitRef, hasTimer, isDraftReady, setTimeLeft]);
 };

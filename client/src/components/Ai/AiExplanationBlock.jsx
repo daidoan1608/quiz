@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { aiApi } from 'api/services/aiApi';
 import { parseMarkdown } from 'utils/markdown/parseMarkdown';
+import { typesetMath } from 'utils/typesetMath';
 import { useAuth } from 'context/auth/AuthProvider';
 
 export default function AiExplanationBlock({
@@ -16,12 +17,30 @@ export default function AiExplanationBlock({
   const [explanationData, setExplanationData] = useState(null);
   const [error, setError] = useState(null);
   const abortControllerRef = useRef(null);
+  const contentRef = useRef(null);
+
+  useEffect(() => {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    setIsOpen(false);
+    setLoading(false);
+    setStreaming(false);
+    setExplanationData(null);
+    setError(null);
+  }, [questionId]);
 
   useEffect(() => {
     return () => {
       abortControllerRef.current?.abort();
     };
   }, []);
+
+  useEffect(() => {
+    const text = explanationData?.explanation;
+    if (!streaming && isOpen && text && contentRef.current && /\$|\\\(|\\\[/.test(text)) {
+      typesetMath(contentRef.current);
+    }
+  }, [explanationData?.explanation, isOpen, streaming]);
 
   const fetchExplanation = async (force = false) => {
     const isRefresh = force === true;
@@ -31,7 +50,7 @@ export default function AiExplanationBlock({
       return;
     }
 
-    if (explanationData && !isRefresh && !streaming) {
+    if (explanationData && !isRefresh && !streaming && !error) {
       setIsOpen((prev) => !prev);
       return;
     }
@@ -44,9 +63,7 @@ export default function AiExplanationBlock({
     setLoading(true);
     setStreaming(true);
     setError(null);
-    if (isRefresh) {
-      setExplanationData(null);
-    }
+    setExplanationData(null);
 
     try {
       await aiApi.explainQuestionStream(questionId, selectedAnswerIds, isRefresh, {
@@ -123,6 +140,7 @@ export default function AiExplanationBlock({
 
     return (
       <div
+        ref={contentRef}
         className="ai-explanation-content min-w-0 break-words overflow-x-auto space-y-1.5 text-sm leading-relaxed text-gray-800 dark:text-gray-200"
         dangerouslySetInnerHTML={{ __html: formattedHtml }}
       />
@@ -138,43 +156,47 @@ export default function AiExplanationBlock({
         type="button"
         onClick={() => fetchExplanation(false)}
         disabled={loading}
-        className={`inline-flex items-center gap-1.5 rounded-lg border font-medium transition-all duration-200 shadow-sm ${
+        className={`inline-flex items-center gap-1.5 rounded-lg border font-medium transition-all duration-200 ${
           isSmall
             ? 'px-2.5 py-1 text-xs'
             : 'px-3.5 py-1.5 text-sm'
         } ${
           isOpen
-            ? 'bg-purple-100 text-purple-800 border-purple-300 hover:bg-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-700'
-            : 'bg-gradient-to-r from-purple-50 to-indigo-50 text-indigo-700 border-purple-200 hover:from-purple-100 hover:to-indigo-100 hover:border-purple-300 hover:shadow-sm dark:from-purple-950/40 dark:to-indigo-950/40 dark:text-purple-300 dark:border-purple-800 dark:hover:from-purple-950/60 dark:hover:to-indigo-950/60'
+            ? 'bg-primary/10 text-primary border-primary/30 hover:bg-primary/15 dark:bg-primary/15 dark:text-blue-300 dark:border-primary/40'
+            : 'bg-[var(--aura-surface)] text-gray-700 border-[var(--aura-border)] hover:border-primary/40 hover:text-primary dark:text-gray-200 dark:hover:border-primary/50 dark:hover:text-blue-300'
         }`}
       >
-        <span className="material-symbols-outlined text-base text-purple-600 dark:text-purple-400 animate-pulse">
-          auto_awesome
+        <span
+          className={`material-symbols-outlined text-base text-primary ${
+            loading || streaming ? 'animate-spin' : ''
+          }`}
+        >
+          {loading || streaming ? 'progress_activity' : 'auto_awesome'}
         </span>
         <span>
           {loading || streaming
             ? 'AI đang giải thích...'
             : isOpen
             ? 'Thu gọn giải thích AI'
-            : '✨ Giải thích bằng AI'}
+            : 'Giải thích bằng AI'}
         </span>
       </button>
 
       {/* Explanation Box */}
       {isOpen && (
-        <div className="mt-3 rounded-xl border border-purple-200/80 bg-gradient-to-b from-purple-50/50 via-white to-indigo-50/30 p-4 shadow-sm dark:border-purple-900/50 dark:from-purple-950/20 dark:via-background-dark dark:to-indigo-950/10">
+        <div className="mt-3 rounded-xl border border-[var(--aura-border)] bg-[var(--aura-surface)] p-4 sm:p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04),0_8px_16px_-8px_rgba(15,23,42,0.06)] dark:shadow-none">
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-purple-100 pb-2.5 dark:border-purple-900/40">
+          <div className="flex items-center justify-between border-b border-[var(--aura-border)]/70 pb-3">
             <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-purple-600 text-white shadow-sm">
+              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <span className="material-symbols-outlined text-sm">psychology</span>
               </span>
-              <span className="font-semibold text-sm text-purple-950 dark:text-purple-200">
+              <span className="font-semibold text-sm text-gray-900 dark:text-white">
                 Trợ lý AI giải thích
               </span>
               {explanationData?.cached && (
-                <span className="rounded-full bg-purple-100 px-2 py-0.5 text-[11px] font-medium text-purple-700 dark:bg-purple-900/50 dark:text-purple-300">
-                  ⚡ Phản hồi tức thì
+                <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                  Phản hồi tức thì
                 </span>
               )}
             </div>
@@ -210,8 +232,8 @@ export default function AiExplanationBlock({
           <div className="pt-3">
             {loading && !explanationData?.explanation && (
               <div className="flex flex-col items-center justify-center py-6 gap-3">
-                <div className="h-7 w-7 animate-spin rounded-full border-2 border-purple-600 border-t-transparent dark:border-purple-400" />
-                <p className="text-xs text-purple-700 dark:text-purple-300 font-medium">
+                <div className="aura-loading-spinner !h-7 !w-7" />
+                <p className="text-xs text-[var(--aura-muted)] font-medium">
                   Đang phân tích câu hỏi và tổng hợp kiến thức...
                 </p>
               </div>
@@ -243,12 +265,12 @@ export default function AiExplanationBlock({
                 {renderFormattedExplanation(explanationData.explanation)}
                 {streaming && (
                   <span
-                    className="inline-block ml-1 h-4 w-1.5 align-middle rounded-sm bg-purple-500 animate-pulse"
+                    className="inline-block ml-1 h-4 w-1.5 align-middle rounded-sm bg-primary animate-pulse"
                     aria-hidden="true"
                   />
                 )}
                 {!streaming && (
-                  <div className="mt-4 pt-2 border-t border-purple-100/70 dark:border-purple-900/30 flex items-center justify-between text-[11px] text-gray-400 dark:text-gray-500">
+                  <div className="mt-4 pt-2.5 border-t border-[var(--aura-border)]/60 flex items-center justify-between text-[11px] text-gray-400 dark:text-gray-500">
                     <span>Nội dung được tạo bởi mô hình AI ({explanationData.provider || 'AI Tutor'})</span>
                     <button
                       type="button"

@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { notificationApi } from 'api/services/notificationApi';
 
 export const useNotificationState = ({ isLoggedIn, onRealtimeNotification }) => {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
+  const knownIdsRef = useRef(new Set());
 
   const fetchUnreadCount = useCallback(async () => {
     if (!isLoggedIn) {
@@ -22,6 +23,7 @@ export const useNotificationState = ({ isLoggedIn, onRealtimeNotification }) => 
 
   const fetchNotifications = useCallback(async () => {
     if (!isLoggedIn) {
+      knownIdsRef.current.clear();
       setNotifications([]);
       setUnreadCount(0);
       return;
@@ -31,6 +33,9 @@ export const useNotificationState = ({ isLoggedIn, onRealtimeNotification }) => 
     try {
       const data = await notificationApi.getAll();
       const nextNotifications = Array.isArray(data) ? data : [];
+      knownIdsRef.current = new Set(
+        nextNotifications.map((item) => item?.id).filter((id) => id != null)
+      );
       setNotifications(nextNotifications);
       setUnreadCount(
         nextNotifications.filter((notification) => !notification.isRead).length
@@ -48,16 +53,14 @@ export const useNotificationState = ({ isLoggedIn, onRealtimeNotification }) => 
         return;
       }
 
-      let didAdd = false;
-      setNotifications((prev) => {
-        if (prev.some((item) => item.id === notification.id)) {
-          return prev;
-        }
-        didAdd = true;
-        return [{ ...notification, isRead: false }, ...prev];
-      });
-
-      if (didAdd) {
+      if (!knownIdsRef.current.has(notification.id)) {
+        knownIdsRef.current.add(notification.id);
+        setNotifications((prev) => {
+          if (prev.some((item) => item.id === notification.id)) {
+            return prev;
+          }
+          return [{ ...notification, isRead: false }, ...prev];
+        });
         setUnreadCount((count) =>
           Math.max(count + (Number(notification.unreadDelta) || 1), 0)
         );
@@ -70,8 +73,7 @@ export const useNotificationState = ({ isLoggedIn, onRealtimeNotification }) => 
 
   useEffect(() => {
     fetchNotifications();
-    fetchUnreadCount();
-  }, [fetchNotifications, fetchUnreadCount]);
+  }, [fetchNotifications]);
 
   const markOneRead = useCallback(
     async (notificationId) => {

@@ -28,7 +28,7 @@ export const useAccountPage = () => {
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
-  const { user: authUserId, updateAvatar, avatarUrl, authProvider, hasPassword } = useAuth();
+  const { user: authUserId, updateAvatar, updateFullName, markHasPassword, avatarUrl, authProvider, hasPassword } = useAuth();
   const avatarUrlRef = useRef(avatarUrl);
   avatarUrlRef.current = avatarUrl;
   const navigate = useNavigate();
@@ -98,6 +98,8 @@ export const useAccountPage = () => {
   const handleSetPassword = async (values) => {
     try {
       await authApi.setPassword(values);
+      accountApi.invalidateOverviewCache(authUserId);
+      markHasPassword();
       setUser((prevUser) => ({
         ...prevUser,
         hasPassword: true,
@@ -158,6 +160,9 @@ export const useAccountPage = () => {
       const updatedUser = await accountApi.updateProfile(userId, payload);
 
       setUser((prevUser) => mergeUpdatedUser(prevUser, updatedUser));
+      if (updatedUser?.fullName || payload.fullName) {
+        updateFullName(updatedUser?.fullName || payload.fullName);
+      }
       appMessage.success('Cập nhật thông tin cá nhân thành công!');
     } catch (error) {
       console.error('Lỗi cập nhật thông tin:', error);
