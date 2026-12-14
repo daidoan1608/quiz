@@ -116,6 +116,7 @@ export const aiApi = {
     let buffer = '';
     let meta = { questionId, cached: false, provider: 'gemini' };
     let fullText = '';
+    let streamDone = false;
 
     const handleParsedEvent = (parsed) => {
       if (!parsed) return;
@@ -129,6 +130,7 @@ export const aiApi = {
           onChunk?.(text);
         }
       } else if (parsed.event === 'done') {
+        streamDone = true;
         meta = { ...meta, ...parsed.data };
         onDone?.({ ...meta, explanation: fullText });
       } else if (parsed.event === 'error') {
@@ -137,7 +139,7 @@ export const aiApi = {
     };
 
     try {
-      while (true) {
+      while (!streamDone) {
         const { value, done } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
@@ -149,12 +151,19 @@ export const aiApi = {
           const block = buffer.slice(0, separatorIndex);
           buffer = buffer.slice(separatorIndex + delimiterLength);
           handleParsedEvent(parseSseBlock(block));
+          if (streamDone) break;
         }
       }
 
-      const trailing = buffer.trim();
-      if (trailing) {
-        handleParsedEvent(parseSseBlock(trailing));
+      if (!streamDone) {
+        const trailing = buffer.trim();
+        if (trailing) {
+          handleParsedEvent(parseSseBlock(trailing));
+        }
+      }
+    } catch (readError) {
+      if (!streamDone) {
+        throw readError;
       }
     } finally {
       reader.releaseLock();
