@@ -1,4 +1,6 @@
-const SITE_ORIGIN = 'https://quizvnua.com';
+const SITE_ORIGIN = (
+  import.meta.env.VITE_SITE_URL || 'https://doanminhdai.cv'
+).replace(/\/+$/, '');
 const DEFAULT_TITLE =
   'Quiz VNUA - Nền Tảng Ôn Thi Trắc Nghiệm Trực Tuyến Học Viện Nông Nghiệp';
 const DEFAULT_DESCRIPTION =

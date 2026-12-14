@@ -21,7 +21,7 @@ public class SitemapController {
 
     private final SubjectRepository subjectRepository;
 
-    @Value("${app.frontend.base-url:https://quizvnua.com}")
+    @Value("${app.frontend.base-url:https://doanminhdai.cv}")
     private String frontendBaseUrl;
 
     @GetMapping(value = "/sitemap.xml", produces = MediaType.APPLICATION_XML_VALUE)
@@ -68,7 +68,7 @@ public class SitemapController {
 
     private String normalizeBaseUrl(String rawUrl) {
         if (rawUrl == null || rawUrl.isBlank()) {
-            return "https://quizvnua.com";
+            return "https://doanminhdai.cv";
         }
         String trimmed = rawUrl.trim();
         return trimmed.endsWith("/") ? trimmed.substring(0, trimmed.length() - 1) : trimmed;
