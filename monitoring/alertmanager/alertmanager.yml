@@ -1,0 +1,47 @@
+global:
+  resolve_timeout: 5m
+  slack_api_url_file: '/tmp/slack_webhook_url'
+
+route:
+  group_by: ['alertname', 'job', 'severity']
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 1h
+  receiver: 'slack-notifications'
+
+receivers:
+  - name: 'slack-notifications'
+    slack_configs:
+      - channel: '#quiz-alerts'
+        username: 'Quiz SRE Alert'
+        send_resolved: true
+        color: '{{ if eq .Status "firing" }}{{ if eq .CommonLabels.severity "critical" }}danger{{ else }}warning{{ end }}{{ else }}good{{ end }}'
+        title: '{{ if eq .Status "firing" }}[SỰ CỐ - {{ .CommonLabels.severity | toUpper }}]{{ else }}[ĐÃ KHẮC PHỤC]{{ end }} {{ if .CommonAnnotations.summary }}{{ .CommonAnnotations.summary }}{{ else }}{{ .CommonLabels.alertname }}{{ end }}'
+        title_link: '__PROMETHEUS_PUBLIC_URL__/alerts'
+        text: >-
+          {{ range .Alerts }}
+          *Mô tả chi tiết:* {{ .Annotations.description }}
+          {{ end }}
+        fields:
+          - title: 'Dịch vụ ảnh hưởng'
+            value: '`{{ .CommonLabels.job }}`'
+            short: true
+          - title: 'Mức độ cảnh báo'
+            value: '{{ if eq .CommonLabels.severity "critical" }}🔴 CRITICAL{{ else }}🟡 WARNING{{ end }}'
+            short: true
+          - title: 'Trạng thái sự cố'
+            value: '{{ if eq .Status "firing" }}Đang diễn ra (Firing){{ else }}Đã khắc phục (Resolved){{ end }}'
+            short: true
+          - title: 'Thời điểm kích hoạt'
+            value: '{{ range .Alerts }}{{ .StartsAt.Local.Format "15:04:05 02/01/2006" }}{{ end }}'
+            short: true
+        actions:
+          - type: button
+            text: 'Mở Grafana'
+            url: '__GRAFANA_PUBLIC_URL__'
+            style: primary
+          - type: button
+            text: 'Xem Prometheus Alerts'
+            url: '__PROMETHEUS_PUBLIC_URL__/alerts'
+            style: danger
+        footer: 'Quiz SRE Observability • Prometheus & Alertmanager'

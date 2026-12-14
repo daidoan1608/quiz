@@ -1,0 +1,15 @@
+@import "./styles/global/tokens.css";
+@import "./styles/global/base.css";
+@import "./styles/vendors/antd.css";
+@import "./styles/layouts/adminShell.css";
+@import "./styles/ui/table.css";
+@import "./styles/ui/buttons.css";
+@import "./styles/ui/cards.css";
+@import "./styles/ui/forms.css";
+@import "./styles/ui/pageHeader.css";
+@import "./styles/ui/legacyTables.css";
+@import "./styles/pages/dashboard.css";
+@import "./styles/pages/detailModal.css";
+@import "./styles/pages/examPrintPreview.css";
+@import "./styles/pages/notificationTemplate.css";
+@import "./styles/pages/question.css";

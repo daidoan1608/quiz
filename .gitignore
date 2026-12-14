@@ -1,0 +1,90 @@
+**/node_modules/
+**/.vscode/
+**/target/
+**/dist/
+**/coverage/
+.pnp
+.pnp.js
+.vscode/
+.idea/
+*.DS_Store
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npmrc
+**/.npmrc
+node_modules/
+**/node_modules/
+target/
+**/target/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+!*.env.example
+!*.env.*.example
+!**/*.env.*.example
+!**/.env.production.example
+!server/.env.example
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+admin/.env
+admin/.env.production
+client/.env
+client/.env.production
+server/.env
+monitoring/chatops/.env
+server/src/main/resources/keys/*.json
+
+# Database
+mysql.init/
+excel_import_data_test/
+
+# Local planning notes
+MAINTENANCE_PLAN.md
+.prettierignore
+.prettierrc
+.prettierrc.*
+run.cmd
+run.ps1
+
+# Local codebase-memory MCP indexes
+.codebase-memory/
+**/.codebase-memory/
+
+# Local Playwright artifacts
+.playwright-mcp/
+output/playwright/
+
+# Local design references
+DESIGN.md
+admin/docs/
+
+# IDE / editor project files
+*.iml
+.classpath
+.project
+.factorypath
+.settings/
+.vs/
+**/.settings/
+**/.vs/
+server/.classpath
+server/.factorypath
+server/.project
+server/.settings/
+server/.vs/
+server/quiz.iml
+server/HELP.md
+
+# Runtime uploads
+server/uploads/
+server/uploads/**
+server/uploads/avatars/
+server/uploads/avatars/**
+!server/uploads/.gitkeep
+*.code-workspace

@@ -1,0 +1,19 @@
+services:
+  backend:
+    environment:
+      APP_FRONTEND_BASE_URL: ${APP_FRONTEND_BASE_URL:?Set APP_FRONTEND_BASE_URL in .env.tunnel}
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:?Set APP_CORS_ALLOWED_ORIGINS in .env.tunnel}
+      APP_COOKIE_DOMAIN: ${APP_COOKIE_DOMAIN:?Set APP_COOKIE_DOMAIN in .env.tunnel}
+      APP_COOKIE_SECURE: ${APP_COOKIE_SECURE:?Set APP_COOKIE_SECURE in .env.tunnel}
+      APP_COOKIE_SAME_SITE: ${APP_COOKIE_SAME_SITE:?Set APP_COOKIE_SAME_SITE in .env.tunnel}
+      JPA_DDL_AUTO: ${JPA_DDL_AUTO:?Set JPA_DDL_AUTO in .env.tunnel}
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    env_file:
+      - .env.tunnel
+    depends_on:
+      backend:
+        condition: service_started
