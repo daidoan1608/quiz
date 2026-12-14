@@ -35,9 +35,9 @@ public class NotificationHistory {
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
-    // Khi xóa lịch sử -> Xóa sạch các thông báo con
+    // Xóa thông báo con bằng bulk DELETE query trong NotificationRepository để tránh OOM khi broadcast lớn
     @Builder.Default
-    @OneToMany(mappedBy = "history", cascade = CascadeType.REMOVE, orphanRemoval = true)
+    @OneToMany(mappedBy = "history")
     private List<Notification> notifications = new ArrayList<>();
 
     @PrePersist

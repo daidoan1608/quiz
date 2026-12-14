@@ -17,7 +17,7 @@ public class Exam implements SoftDeletable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long examId;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "subject_id", nullable = false)
     private Subject subject;
 
@@ -33,7 +33,7 @@ public class Exam implements SoftDeletable {
     @Column(nullable = false)
     private Integer duration;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by", nullable = false)
     private User createdBy;
 

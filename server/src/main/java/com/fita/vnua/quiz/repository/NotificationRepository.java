@@ -60,6 +60,10 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
             """)
     Page<RecipientResponse> findRecipientsByHistoryId(@Param("historyId") Long historyId, Pageable pageable);
 
+    @Modifying
+    @Query("DELETE FROM Notification n WHERE n.history.id = :historyId")
+    void deleteByHistoryId(@Param("historyId") Long historyId);
+
     @Query("SELECT n.id FROM Notification n WHERE n.type = com.fita.vnua.quiz.model.enums.NotificationType.GLOBAL")
     List<Long> findAllGlobalNotificationIds();
 

@@ -251,6 +251,7 @@ public class NotificationServiceImpl implements NotificationService {
         if (!historyRepository.existsById(historyId)) {
             throw new CustomApiException("Chiến dịch không tồn tại", HttpStatus.NOT_FOUND);
         }
+        notificationRepository.deleteByHistoryId(historyId);
         historyRepository.deleteById(historyId);
     }
 

@@ -32,7 +32,7 @@ public class Category implements SoftDeletable {
 
     private Long deleteOriginId;
 
-    @OneToMany(mappedBy = "category", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "category")
     private List<Subject> subjects;
 
     @PrePersist
