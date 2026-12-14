@@ -153,32 +153,91 @@ export const SectionLoadingState = ({
   </div>
 );
 
+const ERROR_TONE_CLASSES = {
+  network: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400',
+  timeout: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400',
+  not_found: 'bg-[var(--aura-primary-soft)] text-primary',
+  forbidden: 'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400',
+  unauthorized: 'bg-[var(--aura-primary-soft)] text-primary',
+  server: 'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400',
+  unknown: 'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400',
+};
+
 export const PageErrorState = ({
   actions,
+  backLabel = 'Quay lại',
   className = '',
   description,
-  icon = 'error',
+  error,
+  icon,
+  onBack,
+  onRetry,
+  retryLabel = 'Thử lại',
   title,
-}) => (
-  <section className={`aura-surface-panel p-6 text-center ${className}`}>
-    <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-red-50 text-red-500 dark:bg-red-500/10">
-      <span className="material-symbols-outlined">{icon}</span>
-    </div>
-    {title && (
-      <h1 className="mt-4 text-2xl font-black text-gray-950 dark:text-white">
-        {title}
-      </h1>
-    )}
-    {description && (
-      <p className="mx-auto mt-2 max-w-xl text-base leading-relaxed text-gray-600 dark:text-gray-300">
-        {description}
-      </p>
-    )}
-    {actions && (
-      <div className="mt-6 flex flex-wrap justify-center gap-3">{actions}</div>
-    )}
-  </section>
-);
+}) => {
+  const structuredError =
+    error && typeof error === 'object' ? error : null;
+  const resolvedKind = structuredError?.kind || 'unknown';
+  const resolvedIcon = icon || structuredError?.icon || 'error';
+  const resolvedTitle = title || structuredError?.title || 'Không thể tải dữ liệu';
+  const resolvedDescription =
+    description ||
+    structuredError?.message ||
+    (typeof error === 'string' ? error : '');
+  const canRetry =
+    typeof onRetry === 'function' &&
+    (structuredError ? structuredError.canRetry !== false : true);
+  const iconTone =
+    ERROR_TONE_CLASSES[resolvedKind] || ERROR_TONE_CLASSES.unknown;
+
+  return (
+    <section
+      className={`aura-surface-panel p-6 sm:p-8 text-center ${className}`}
+      role="alert"
+    >
+      <div
+        className={`mx-auto flex size-12 items-center justify-center rounded-full ${iconTone}`}
+      >
+        <span className="material-symbols-outlined">{resolvedIcon}</span>
+      </div>
+      {resolvedTitle && (
+        <h1 className="mt-4 text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
+          {resolvedTitle}
+        </h1>
+      )}
+      {resolvedDescription && (
+        <p className="mx-auto mt-2 max-w-xl text-sm sm:text-base leading-relaxed text-gray-600 dark:text-gray-300">
+          {resolvedDescription}
+        </p>
+      )}
+      {(actions || canRetry || onBack) && (
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          {canRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="aura-button aura-button-primary px-5 text-sm"
+            >
+              <span className="material-symbols-outlined text-lg">refresh</span>
+              <span>{retryLabel}</span>
+            </button>
+          )}
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="aura-button aura-button-subtle px-5 text-sm"
+            >
+              <span className="material-symbols-outlined text-lg">arrow_back</span>
+              <span>{backLabel}</span>
+            </button>
+          )}
+          {actions}
+        </div>
+      )}
+    </section>
+  );
+};
 
 const EmptyIllustration = () => (
   <svg

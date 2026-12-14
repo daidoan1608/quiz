@@ -1,12 +1,17 @@
 import React from 'react';
-import { SectionLoadingState } from '../../../components/common/PageState';
+import {
+  PageErrorState,
+  SectionLoadingState,
+} from 'components/common/PageState';
 import { LeaderboardRow } from './LeaderboardRow';
 
 export const LeaderboardTable = ({
   currentUserId,
   displayedLeaderboard,
+  error,
   filterCriteria,
   isLoading,
+  retry,
   texts,
 }) => (
   <div className="lg:col-span-8 xl:col-span-9">
@@ -28,6 +33,12 @@ export const LeaderboardTable = ({
       <div className="divide-y divide-gray-100 dark:divide-gray-700">
         {isLoading ? (
           <SectionLoadingState className="py-20" minHeightClassName="min-h-40" />
+        ) : error ? (
+          <PageErrorState
+            className="border-0 shadow-none rounded-none py-12"
+            error={error}
+            onRetry={retry}
+          />
         ) : displayedLeaderboard.length > 0 ? (
           displayedLeaderboard.map((item) => (
             <LeaderboardRow

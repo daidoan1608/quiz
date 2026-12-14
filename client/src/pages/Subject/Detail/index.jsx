@@ -1,11 +1,12 @@
 import React from 'react';
-import { PageLoadingState } from 'components/common/PageState';
+import { PageContainer } from 'components/common/PageContainer';
+import { PageErrorState, PageLoadingState } from 'components/common/PageState';
 import SubjectDetailView from './components/SubjectDetailView';
 import { useSubjectDetail } from './hooks/useSubjectDetail';
 
 export default function SubjectDetail() {
   const detail = useSubjectDetail();
-  const { error, isLoading, navigate, subjectData, texts } = detail;
+  const { error, isLoading, navigate, retry, subjectData, texts } = detail;
 
   if (isLoading) {
     return (
@@ -18,15 +19,22 @@ export default function SubjectDetail() {
 
   if (error || !subjectData) {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center text-center text-red-500">
-        <p>{error || texts.noData}</p>
-        <button
-          onClick={() => navigate(-1)}
-          className="mt-4 text-primary hover:underline"
-        >
-          {texts.back || 'Quay lại'}
-        </button>
-      </div>
+      <PageContainer className="py-12">
+        <PageErrorState
+          backLabel={texts.back || 'Về danh sách môn học'}
+          error={
+            error || {
+              kind: 'not_found',
+              icon: 'search_off',
+              title: 'Không tìm thấy môn học',
+              message: texts.noData || 'Không có dữ liệu môn học này.',
+              canRetry: false,
+            }
+          }
+          onBack={() => navigate('/subjects')}
+          onRetry={retry}
+        />
+      </PageContainer>
     );
   }
 

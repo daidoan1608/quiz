@@ -1,9 +1,11 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom';
 import Layout from 'layouts';
 import { layoutRoutes, standaloneRoutes } from './config/routeDefinitions';
 import RouteGuard from './guards/RouteGuard';
 import ScrollToTop from './ScrollToTop';
+
+const NotFound = lazy(() => import('pages/NotFound'));
 
 const withGuard = ({ element, guard }) =>
   guard ? <RouteGuard mode={guard}>{element}</RouteGuard> : element;
@@ -52,9 +54,8 @@ const AppRouter = () => (
               path={route.path}
             />
           ))}
+          <Route path="*" element={<NotFound />} />
         </Route>
-
-        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
   </BrowserRouter>

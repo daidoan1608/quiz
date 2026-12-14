@@ -1,7 +1,15 @@
+import {
+  PageEmptyState,
+  PageErrorState,
+  SectionLoadingState,
+} from 'components/common/PageState';
 import { SubjectSummaryCard } from 'components/common/SubjectSummaryCard';
 
 export default function SubjectsSection({
+  error = null,
   gridClassName = 'grid grid-cols-1 gap-6 sm:grid-cols-2',
+  loading = false,
+  onRetry,
   subjects,
   t,
   onSelectSubject,
@@ -14,20 +22,30 @@ export default function SubjectsSection({
         </h2>
       </div>
 
-      <div className={gridClassName}>
-        {subjects.length > 0 ? (
-          subjects.map((subject, index) => (
+      {loading ? (
+        <div className="aura-surface-panel p-4">
+          <SectionLoadingState label="Đang tải danh sách môn học..." />
+        </div>
+      ) : error ? (
+        <PageErrorState error={error} onRetry={onRetry} />
+      ) : subjects.length > 0 ? (
+        <div className={gridClassName}>
+          {subjects.map((subject, index) => (
             <SubjectCard
               key={subject.subjectId || subject.name || index}
               subject={subject}
               t={t}
               onClick={() => onSelectSubject(subject.subjectId)}
             />
-          ))
-        ) : (
-          <EmptySubjectsMessage t={t} />
-        )}
-      </div>
+          ))}
+        </div>
+      ) : (
+        <PageEmptyState
+          className="py-12"
+          icon="menu_book"
+          title={t('home.noSubjects')}
+        />
+      )}
     </section>
   );
 }
@@ -49,10 +67,4 @@ function SubjectCard({ subject, t, onClick }) {
   );
 }
 
-function EmptySubjectsMessage({ t }) {
-  return (
-    <div className="col-span-full py-12 text-center text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-800 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700">
-      {t('home.noSubjects')}
-    </div>
-  );
-}
+

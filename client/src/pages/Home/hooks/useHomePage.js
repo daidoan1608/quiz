@@ -1,5 +1,6 @@
 ﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { classifyApiError } from 'api/http/apiError';
 import { accountApi } from 'api/services/accountApi';
 import { subjectApi } from 'api/services/subjectApi';
 import { useLanguage } from 'context/language/LanguageProvider';
@@ -17,6 +18,8 @@ import {
 
 export const useHomePage = () => {
   const [subjects, setSubjects] = useState([]);
+  const [subjectsLoading, setSubjectsLoading] = useState(true);
+  const [subjectsError, setSubjectsError] = useState(null);
   const [inProgressAttempts, setInProgressAttempts] = useState([]);
   const [learningStats, setLearningStats] = useState(() => buildLearningStats([]));
 
@@ -36,6 +39,8 @@ export const useHomePage = () => {
 
   const fetchSubjects = useCallback(async () => {
     try {
+      setSubjectsLoading(true);
+      setSubjectsError(null);
       const subjectsData = await subjectApi.getRandomPublicSubjects(
         MAX_DISPLAYED_SUBJECTS
       );
@@ -43,6 +48,11 @@ export const useHomePage = () => {
     } catch (error) {
       console.error('Lỗi khi lấy danh sách môn học:', error);
       setSubjects([]);
+      setSubjectsError(
+        classifyApiError(error, 'Không thể tải danh sách môn học nổi bật.')
+      );
+    } finally {
+      setSubjectsLoading(false);
     }
   }, []);
 
@@ -99,6 +109,9 @@ export const useHomePage = () => {
     handleStartLearning,
     isLoggedIn,
     learningStats,
+    retrySubjects: fetchSubjects,
+    subjectsError,
+    subjectsLoading,
     t,
   };
 };

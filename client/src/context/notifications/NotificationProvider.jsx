@@ -29,6 +29,7 @@ export const NotificationProvider = ({ children }) => {
     () => ({
       notifications: notificationState.notifications,
       loading: notificationState.loading,
+      error: notificationState.error,
       unreadCount: notificationState.unreadCount,
       realtimeConnected,
       fetchNotifications: notificationState.fetchNotifications,
@@ -38,6 +39,7 @@ export const NotificationProvider = ({ children }) => {
     [
       notificationState.notifications,
       notificationState.loading,
+      notificationState.error,
       notificationState.unreadCount,
       notificationState.fetchNotifications,
       notificationState.markOneRead,

@@ -1,4 +1,5 @@
 ﻿import { useCallback, useEffect, useMemo, useState } from 'react';
+import { classifyApiError } from 'api/http/apiError';
 import { examApi } from 'api/services/examApi';
 import { subjectApi } from 'api/services/subjectApi';
 import { useLanguage } from 'context/language/LanguageProvider';
@@ -18,6 +19,7 @@ export const useRankings = () => {
   const [userRank, setUserRank] = useState(null);
   const [currentUserRankEntry, setCurrentUserRankEntry] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [selectedSubject, setSelectedSubject] = useState('all');
   const [timeFilter, setTimeFilter] = useState('all');
   const [filterCriteria, setFilterCriteria] = useState('total');
@@ -29,6 +31,7 @@ export const useRankings = () => {
   const fetchLeaderboardData = useCallback(async () => {
     try {
       setIsLoading(true);
+      setError(null);
       const [rankingResponse, subjects] = await Promise.all([
         examApi.getRankings({
           params: {
@@ -71,11 +74,12 @@ export const useRankings = () => {
         setUserRank(null);
         setCurrentUserRankEntry(null);
       }
-    } catch (error) {
-      console.error('Error fetching leaderboard data:', error);
+    } catch (err) {
+      console.error('Error fetching leaderboard data:', err);
       setLeaderboardData([]);
       setUserRank(null);
       setCurrentUserRankEntry(null);
+      setError(classifyApiError(err, 'Không thể tải bảng xếp hạng.'));
     } finally {
       setIsLoading(false);
     }
@@ -105,8 +109,10 @@ export const useRankings = () => {
     currentUserId,
     currentUserRankEntry,
     displayedLeaderboard,
+    error,
     filterCriteria,
     isLoading,
+    retry: fetchLeaderboardData,
     selectedSubject,
     setFilterCriteria,
     setSelectedSubject,

@@ -1,10 +1,14 @@
 import React from 'react';
-import { PageEmptyState, PageLoadingState } from 'components/common/PageState';
+import {
+  PageEmptyState,
+  PageErrorState,
+  PageLoadingState,
+} from 'components/common/PageState';
 import { PageContainer } from 'components/common/PageContainer';
 import { DocumentCard } from './DocumentCard';
 import { DocumentsHero } from './DocumentsHero';
 
-export const DocumentsView = ({ documents, error, loading, stats }) => (
+export const DocumentsView = ({ documents, error, loading, retry, stats }) => (
   <div className="flex-1 bg-background-light text-gray-900 transition-colors duration-300 dark:bg-background-dark dark:text-gray-100">
     <DocumentsHero stats={stats} />
 
@@ -17,7 +21,7 @@ export const DocumentsView = ({ documents, error, loading, stats }) => (
       )}
 
       {!loading && error && (
-        <div className="aura-alert-error p-5">{error}</div>
+        <PageErrorState error={error} onRetry={retry} />
       )}
 
       {!loading && !error && documents.length === 0 && (

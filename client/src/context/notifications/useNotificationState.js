@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { classifyApiError } from 'api/http/apiError';
 import { notificationApi } from 'api/services/notificationApi';
 
 export const useNotificationState = ({ isLoggedIn, onRealtimeNotification }) => {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
   const knownIdsRef = useRef(new Set());
 
   const fetchUnreadCount = useCallback(async () => {
@@ -26,10 +28,12 @@ export const useNotificationState = ({ isLoggedIn, onRealtimeNotification }) => 
       knownIdsRef.current.clear();
       setNotifications([]);
       setUnreadCount(0);
+      setError(null);
       return;
     }
 
     setLoading(true);
+    setError(null);
     try {
       const data = await notificationApi.getAll();
       const nextNotifications = Array.isArray(data) ? data : [];
@@ -40,8 +44,9 @@ export const useNotificationState = ({ isLoggedIn, onRealtimeNotification }) => 
       setUnreadCount(
         nextNotifications.filter((notification) => !notification.isRead).length
       );
-    } catch (error) {
-      console.error('Lỗi khi tải thông báo:', error);
+    } catch (err) {
+      console.error('Lỗi khi tải thông báo:', err);
+      setError(classifyApiError(err, 'Không thể tải danh sách thông báo.'));
     } finally {
       setLoading(false);
     }
@@ -96,6 +101,7 @@ export const useNotificationState = ({ isLoggedIn, onRealtimeNotification }) => 
 
   return {
     addRealtimeNotification,
+    error,
     fetchNotifications,
     fetchUnreadCount,
     loading,

@@ -134,12 +134,11 @@ export const useExamAttempt = () => {
     []
   );
 
-  useLoadExamAttempt({
+  const { loadError, retryLoad } = useLoadExamAttempt({
     endTimeRef,
     examDraftKey,
     examId,
     locationState: location.state,
-    navigate,
     setCurrentQuestionIndex,
     setDuration,
     setIsDraftReady,
@@ -259,11 +258,13 @@ export const useExamAttempt = () => {
     isLoading,
     isSubmitting,
     isSubmitConfirmOpen,
+    loadError,
     minutes,
     navigate,
     requestSubmitExam,
     progressPercent,
     questions,
+    retryLoad,
     seconds,
     selectedAnswers,
     setCurrentQuestionIndex,

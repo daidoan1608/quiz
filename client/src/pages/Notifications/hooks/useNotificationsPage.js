@@ -5,7 +5,7 @@ import { useNotifications } from 'context/notifications/NotificationProvider';
 export const useNotificationsPage = () => {
   const navigate = useNavigate();
   const [filter, setFilter] = useState('all');
-  const { notifications, loading, markOneRead, markAllRead } =
+  const { notifications, loading, error, fetchNotifications, markOneRead, markAllRead } =
     useNotifications();
 
   const handleNotificationClick = async (notif) => {
@@ -41,11 +41,13 @@ export const useNotificationsPage = () => {
   });
 
   return {
+    error,
     filter,
     filteredNotifications,
     handleMarkAllAsRead,
     handleNotificationClick,
     loading,
+    retry: fetchNotifications,
     setFilter,
   };
 };

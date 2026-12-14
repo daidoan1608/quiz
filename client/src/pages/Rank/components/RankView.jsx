@@ -36,8 +36,10 @@ export const RankView = (props) => {
             <LeaderboardTable
               currentUserId={props.currentUserId}
               displayedLeaderboard={props.displayedLeaderboard}
+              error={props.error}
               filterCriteria={props.filterCriteria}
               isLoading={props.isLoading}
+              retry={props.retry}
               texts={props.texts}
             />
           </div>

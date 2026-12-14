@@ -1,5 +1,6 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { classifyApiError } from 'api/http/apiError';
 import { subjectApi } from 'api/services/subjectApi';
 import { useAuth } from 'context/auth/AuthProvider';
 import { useFavorites } from 'context/favorites/FavoritesContext';
@@ -26,29 +27,32 @@ export const useSubjects = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const fetchData = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const [subjectsData, categoriesData] = await Promise.all([
+        subjectApi.getPublicSubjects(),
+        subjectApi.getPublicCategories(),
+      ]);
+
+      setSubjects(subjectsData || []);
+      setCategories(categoriesData ? categoriesData.flat() : []);
+    } catch (err) {
+      console.error('Lỗi khi tải danh sách môn học:', err);
+      setSubjects([]);
+      setCategories([]);
+      setError(classifyApiError(err, 'Không thể tải danh sách môn học.'));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        const [subjectsData, categoriesData] = await Promise.all([
-          subjectApi.getPublicSubjects(),
-          subjectApi.getPublicCategories(),
-        ]);
-
-        setSubjects(subjectsData || []);
-        setCategories(categoriesData ? categoriesData.flat() : []);
-      } catch (error) {
-        console.error('Lỗi khi tải danh sách môn học:', error);
-        setSubjects([]);
-        setCategories([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchData();
-  }, []);
+  }, [fetchData]);
 
   const filteredSubjects = useMemo(() => {
     let result = subjects;
@@ -106,6 +110,7 @@ export const useSubjects = () => {
     categories,
     clearFilters,
     currentPage,
+    error,
     favorites,
     filteredSubjects,
     getCategoryName,
@@ -113,10 +118,12 @@ export const useSubjects = () => {
     getStatus,
     handleOpenSubject,
     handlePageChange,
+    hasActiveFilters: Boolean(selectedCategory || searchQuery.trim()),
     isMobileSidebarOpen,
     loading,
     pageSize: PAGE_SIZE,
     paginatedSubjects,
+    retry: fetchData,
     searchQuery,
     selectedCategory,
     setIsMobileSidebarOpen,

@@ -1,5 +1,6 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { classifyApiError } from 'api/http/apiError';
 import { subjectApi } from 'api/services/subjectApi';
 import { useAuth } from 'context/auth/AuthProvider';
 import { useFavorites } from 'context/favorites/FavoritesContext';
@@ -41,42 +42,61 @@ export const useSubjectDetail = () => {
   const { texts } = useLanguage();
   const userId = getCurrentUserId();
 
-  useEffect(() => {
+  const fetchSubjectDetails = useCallback(async () => {
     if (!subjectId) {
-      setError(texts.subjectInfoNotFound || 'Không tìm thấy thông tin môn học');
+      setError({
+        kind: 'not_found',
+        status: 404,
+        icon: 'search_off',
+        title: 'Không tìm thấy môn học',
+        message: texts.subjectInfoNotFound || 'Không tìm thấy thông tin môn học.',
+        canRetry: false,
+      });
       setIsLoading(false);
       return;
     }
 
-    const fetchSubjectDetails = async () => {
-      try {
-        setIsLoading(true);
-        const data = await subjectApi.getPublicSubject(subjectId);
-        if (data) {
-          setSubjectData(data);
-        } else {
-          setError(
-            texts.subjectDataNotFound || 'Không tìm thấy dữ liệu môn học.'
-          );
-        }
-      } catch (err) {
-        console.error('Lỗi tải dữ liệu:', err);
-        setError(
-          texts.loadDataError ||
-            'Có lỗi xảy ra khi tải dữ liệu. Vui lòng thử lại sau.'
-        );
-      } finally {
-        setIsLoading(false);
+    try {
+      setIsLoading(true);
+      setError(null);
+      const data = await subjectApi.getPublicSubject(subjectId);
+      if (data) {
+        setSubjectData(data);
+      } else {
+        setSubjectData(null);
+        setError({
+          kind: 'not_found',
+          status: 404,
+          icon: 'search_off',
+          title: 'Không tìm thấy môn học',
+          message:
+            texts.subjectDataNotFound || 'Môn học không tồn tại hoặc đã bị gỡ bỏ.',
+          canRetry: false,
+        });
       }
-    };
-
-    fetchSubjectDetails();
+    } catch (err) {
+      console.error('Lỗi tải dữ liệu:', err);
+      setSubjectData(null);
+      setError(
+        classifyApiError(
+          err,
+          texts.loadDataError ||
+            'Có lỗi xảy ra khi tải dữ liệu môn học. Vui lòng thử lại sau.'
+        )
+      );
+    } finally {
+      setIsLoading(false);
+    }
   }, [
     subjectId,
     texts.loadDataError,
     texts.subjectDataNotFound,
     texts.subjectInfoNotFound,
   ]);
+
+  useEffect(() => {
+    fetchSubjectDetails();
+  }, [fetchSubjectDetails]);
 
   useEffect(() => {
     const fetchInProgressExams = async () => {
@@ -159,6 +179,7 @@ export const useSubjectDetail = () => {
     isLoading,
     navigate,
     progress,
+    retry: fetchSubjectDetails,
     showLoginPrompt,
     subjectData,
     subjectId,
