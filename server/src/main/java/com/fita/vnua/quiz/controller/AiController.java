@@ -15,14 +15,17 @@ import com.fita.vnua.quiz.model.enums.QuestionDifficulty;
 import com.fita.vnua.quiz.service.AiQuestionGeneratorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @RestController
 @RequiredArgsConstructor
@@ -60,6 +63,19 @@ public class AiController {
     ) {
         ExplainQuestionResponse response = aiExplainService.explainQuestion(request, currentUser);
         return ResponseEntity.ok(ApiResponse.success("Lấy giải thích từ AI thành công", response));
+    }
+
+    @PostMapping(value = "/explain-question/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Stream giải thích câu hỏi trắc nghiệm từ AI qua SSE")
+    public SseEmitter streamExplainQuestion(
+            @Valid @RequestBody ExplainQuestionRequest request,
+            @AuthenticationPrincipal User currentUser,
+            HttpServletResponse response
+    ) {
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-cache");
+        response.setHeader("X-Accel-Buffering", "no");
+        return aiExplainService.streamExplainQuestion(request, currentUser);
     }
 
     @GetMapping("/roadmap")

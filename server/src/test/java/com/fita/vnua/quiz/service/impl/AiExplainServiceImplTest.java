@@ -128,31 +128,40 @@ class AiExplainServiceImplTest {
     }
 
     @Test
-    void explainQuestion_WhenCachedInRedis_ReturnsCachedExplanation() {
-        ExplainQuestionRequest request = new ExplainQuestionRequest(101L, List.of(2L));
+    void explainQuestion_WhenCachedInRedis_ReturnsCachedExplanationAcrossDifferentSelectedAnswers() {
+        ExplainQuestionRequest wrongSelectionRequest = new ExplainQuestionRequest(101L, List.of(2L));
+        ExplainQuestionRequest rightSelectionRequest = new ExplainQuestionRequest(101L, List.of(1L));
         when(questionRepository.findByQuestionIdAndDeletedFalse(101L)).thenReturn(Optional.of(testQuestion));
         when(rateLimiter.allow(anyString(), anyInt(), any(Duration.class))).thenReturn(true);
         when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
-        when(valueOperations.get("ai:explain:q:101:sel:2")).thenReturn("Giải thích đã được lưu cache trước đó");
+        when(valueOperations.get("ai:explain:q:101")).thenReturn("Giải thích đã được lưu cache trước đó");
 
-        ExplainQuestionResponse response = aiExplainService.explainQuestion(request, testUser);
+        ExplainQuestionResponse wrongResponse = aiExplainService.explainQuestion(wrongSelectionRequest, testUser);
+        ExplainQuestionResponse rightResponse = aiExplainService.explainQuestion(rightSelectionRequest, testUser);
 
-        assertThat(response).isNotNull();
-        assertThat(response.getQuestionId()).isEqualTo(101L);
-        assertThat(response.getExplanation()).isEqualTo("Giải thích đã được lưu cache trước đó");
-        assertThat(response.isCached()).isTrue();
-        assertThat(response.getProvider()).isEqualTo("cache");
+        assertThat(wrongResponse.getQuestionId()).isEqualTo(101L);
+        assertThat(wrongResponse.getExplanation())
+                .contains("Lựa chọn của bạn (B)")
+                .contains("Giải thích đã được lưu cache trước đó");
+        assertThat(wrongResponse.isCached()).isTrue();
+        assertThat(wrongResponse.getProvider()).isEqualTo("cache");
+
+        assertThat(rightResponse.getExplanation())
+                .contains("Lựa chọn của bạn (A)")
+                .contains("Chính xác!")
+                .contains("Giải thích đã được lưu cache trước đó");
+        assertThat(rightResponse.isCached()).isTrue();
 
         verify(aiClientRouter, never()).getActiveClient();
     }
 
     @Test
-    void explainQuestion_WhenNotCached_CallsAiClientAndCachesResult() {
+    void explainQuestion_WhenNotCached_CallsAiClientAndCachesCanonicalResult() {
         ExplainQuestionRequest request = new ExplainQuestionRequest(101L, List.of(2L));
         when(questionRepository.findByQuestionIdAndDeletedFalse(101L)).thenReturn(Optional.of(testQuestion));
         when(rateLimiter.allow(anyString(), anyInt(), any(Duration.class))).thenReturn(true);
         when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
-        when(valueOperations.get(anyString())).thenReturn(null);
+        when(valueOperations.get("ai:explain:q:101")).thenReturn(null);
 
         when(aiClientRouter.getActiveClient()).thenReturn(aiClient);
         when(aiClient.getProviderName()).thenReturn("gemini");
@@ -162,10 +171,12 @@ class AiExplainServiceImplTest {
 
         assertThat(response).isNotNull();
         assertThat(response.getQuestionId()).isEqualTo(101L);
-        assertThat(response.getExplanation()).contains("O(log n) là chính xác");
+        assertThat(response.getExplanation())
+                .contains("Lựa chọn của bạn (B)")
+                .contains("O(log n) là chính xác");
         assertThat(response.isCached()).isFalse();
         assertThat(response.getProvider()).isEqualTo("gemini");
 
-        verify(valueOperations).set(eq("ai:explain:q:101:sel:2"), eq(response.getExplanation()), any(Duration.class));
+        verify(valueOperations).set(eq("ai:explain:q:101"), eq("### 1. Phân tích đáp án đúng\nO(log n) là chính xác..."), any(Duration.class));
     }
 }

@@ -25,6 +25,8 @@ public class AiProperties {
         private String apiKey;
         private String model = "gemini-2.0-flash";
         private String baseUrl = "https://generativelanguage.googleapis.com/v1beta";
+        private Integer thinkingBudget = 0;
+        private Integer maxOutputTokens = 1024;
     }
 
     @Data

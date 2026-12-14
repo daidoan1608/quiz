@@ -12,7 +12,7 @@ export default function DesktopNav({
   return (
     <nav
       ref={navRef}
-      className="aura-desktop-nav"
+      className="aura-desktop-nav select-none caret-transparent"
     >
       <span
         className="header-nav-pill"

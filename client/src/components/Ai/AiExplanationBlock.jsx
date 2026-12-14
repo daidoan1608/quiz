@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { aiApi } from 'api/services/aiApi';
 import { parseMarkdown } from 'utils/markdown/parseMarkdown';
 import { useAuth } from 'context/auth/AuthProvider';
@@ -12,8 +12,16 @@ export default function AiExplanationBlock({
   const { isLoggedIn } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [streaming, setStreaming] = useState(false);
   const [explanationData, setExplanationData] = useState(null);
   const [error, setError] = useState(null);
+  const abortControllerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   const fetchExplanation = async (force = false) => {
     const isRefresh = force === true;
@@ -23,19 +31,56 @@ export default function AiExplanationBlock({
       return;
     }
 
-    if (explanationData && !isRefresh) {
+    if (explanationData && !isRefresh && !streaming) {
       setIsOpen((prev) => !prev);
       return;
     }
 
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setIsOpen(true);
     setLoading(true);
+    setStreaming(true);
     setError(null);
+    if (isRefresh) {
+      setExplanationData(null);
+    }
 
     try {
-      const data = await aiApi.explainQuestion(questionId, selectedAnswerIds, isRefresh);
-      setExplanationData(data);
+      await aiApi.explainQuestionStream(questionId, selectedAnswerIds, isRefresh, {
+        signal: controller.signal,
+        onMeta: (meta) => {
+          setExplanationData((prev) => ({
+            questionId: meta.questionId ?? questionId,
+            cached: Boolean(meta.cached),
+            provider: meta.provider || prev?.provider || 'gemini',
+            explanation: isRefresh ? '' : prev?.explanation || '',
+          }));
+        },
+        onChunk: (chunkText) => {
+          setLoading(false);
+          setExplanationData((prev) => ({
+            questionId: prev?.questionId ?? questionId,
+            cached: Boolean(prev?.cached),
+            provider: prev?.provider || 'gemini',
+            explanation: (prev?.explanation || '') + chunkText,
+          }));
+        },
+        onDone: (finalData) => {
+          setExplanationData((prev) => ({
+            questionId: finalData?.questionId ?? prev?.questionId ?? questionId,
+            cached: Boolean(finalData?.cached ?? prev?.cached),
+            provider: finalData?.provider || prev?.provider || 'gemini',
+            explanation: finalData?.explanation || prev?.explanation || '',
+          }));
+        },
+      });
     } catch (err) {
+      if (err?.name === 'AbortError') {
+        return;
+      }
       const message =
         err?.response?.data?.detail ||
         err?.response?.data?.message ||
@@ -43,7 +88,11 @@ export default function AiExplanationBlock({
         'Không thể lấy giải thích từ AI vào lúc này. Vui lòng thử lại sau.';
       setError(message);
     } finally {
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
       setLoading(false);
+      setStreaming(false);
     }
   };
 
@@ -103,8 +152,8 @@ export default function AiExplanationBlock({
           auto_awesome
         </span>
         <span>
-          {loading
-            ? 'AI đang suy nghĩ...'
+          {loading || streaming
+            ? 'AI đang giải thích...'
             : isOpen
             ? 'Thu gọn giải thích AI'
             : '✨ Giải thích bằng AI'}
@@ -134,18 +183,21 @@ export default function AiExplanationBlock({
                 <button
                   type="button"
                   onClick={() => fetchExplanation(true)}
-                  disabled={loading}
-                  className="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-purple-600 dark:hover:bg-gray-800 dark:hover:text-purple-300 transition-colors"
+                  disabled={loading || streaming}
+                  className="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-purple-600 dark:hover:bg-gray-800 dark:hover:text-purple-300 transition-colors disabled:opacity-50"
                   title="Tạo lại giải thích mới với AI"
                 >
-                  <span className={`material-symbols-outlined text-base ${loading ? 'animate-spin' : ''}`}>
+                  <span className={`material-symbols-outlined text-base ${loading || streaming ? 'animate-spin' : ''}`}>
                     refresh
                   </span>
                 </button>
               )}
               <button
                 type="button"
-                onClick={() => setIsOpen(false)}
+                onClick={() => {
+                  abortControllerRef.current?.abort();
+                  setIsOpen(false);
+                }}
                 className="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-300 transition-colors"
                 title="Đóng"
               >
@@ -156,7 +208,7 @@ export default function AiExplanationBlock({
 
           {/* Body */}
           <div className="pt-3">
-            {loading && (
+            {loading && !explanationData?.explanation && (
               <div className="flex flex-col items-center justify-center py-6 gap-3">
                 <div className="h-7 w-7 animate-spin rounded-full border-2 border-purple-600 border-t-transparent dark:border-purple-400" />
                 <p className="text-xs text-purple-700 dark:text-purple-300 font-medium">
@@ -186,19 +238,27 @@ export default function AiExplanationBlock({
               </div>
             )}
 
-            {explanationData && !loading && (
+            {explanationData?.explanation && (
               <div>
                 {renderFormattedExplanation(explanationData.explanation)}
-                <div className="mt-4 pt-2 border-t border-purple-100/70 dark:border-purple-900/30 flex items-center justify-between text-[11px] text-gray-400 dark:text-gray-500">
-                  <span>Nội dung được tạo bởi mô hình AI ({explanationData.provider || 'AI Tutor'})</span>
-                  <button
-                    type="button"
-                    onClick={() => setIsOpen(false)}
-                    className="hover:text-gray-600 dark:hover:text-gray-300"
-                  >
-                    Thu gọn
-                  </button>
-                </div>
+                {streaming && (
+                  <span
+                    className="inline-block ml-1 h-4 w-1.5 align-middle rounded-sm bg-purple-500 animate-pulse"
+                    aria-hidden="true"
+                  />
+                )}
+                {!streaming && (
+                  <div className="mt-4 pt-2 border-t border-purple-100/70 dark:border-purple-900/30 flex items-center justify-between text-[11px] text-gray-400 dark:text-gray-500">
+                    <span>Nội dung được tạo bởi mô hình AI ({explanationData.provider || 'AI Tutor'})</span>
+                    <button
+                      type="button"
+                      onClick={() => setIsOpen(false)}
+                      className="hover:text-gray-600 dark:hover:text-gray-300"
+                    >
+                      Thu gọn
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
