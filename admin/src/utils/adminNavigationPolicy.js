@@ -11,6 +11,7 @@ export const ADMIN_ROUTES = [
   { path: '/subjects', menu: 'MENU_SUBJECTS' },
   { path: '/chapters', menu: 'MENU_CHAPTERS' },
   { path: '/questions', menu: 'MENU_QUESTIONS' },
+  { path: '/question-reports', menu: 'MENU_QUESTIONS' },
 ];
 
 export const getFirstAllowedAdminPath = (user, canMenu) => {

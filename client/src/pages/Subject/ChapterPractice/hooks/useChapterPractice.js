@@ -11,6 +11,8 @@ import {
   getNextQuestionIndex,
   getPreviousQuestionIndex,
 } from 'pages/Subject/utils/answerSelection';
+import { isMultipleChoice } from 'pages/Subject/utils/questionUtils';
+import { useQuestionKeyboardShortcuts } from 'pages/Subject/hooks/useQuestionKeyboardShortcuts';
 import {
   DEFAULT_PRACTICE_CONFIG,
   SMART_WRONG_MODES,
@@ -228,6 +230,33 @@ export const useChapterPractice = () => {
     setConfirmedAnswers((prev) => ({ ...prev, [currentQuestionIndex]: true }));
   };
 
+  const goToNextQuestion = () =>
+    setCurrentQuestionIndex((prev) =>
+      getNextQuestionIndex(prev, questions.length)
+    );
+
+  const goToPreviousQuestion = () =>
+    setCurrentQuestionIndex(getPreviousQuestionIndex);
+
+  const canConfirmMultiple = Boolean(
+    currentQuestion &&
+      isMultipleChoice(currentQuestion) &&
+      !hasAnswered &&
+      Array.isArray(selectedValue) &&
+      selectedValue.length > 0
+  );
+
+  useQuestionKeyboardShortcuts({
+    answerCount: visibleAnswers.length,
+    canConfirmMultiple,
+    disabled: isLoading || !currentQuestion,
+    onConfirmMultiple: handleConfirmMultipleAnswer,
+    onNext: goToNextQuestion,
+    onPrevious: goToPreviousQuestion,
+    onSelectAnswer: handleAnswerSelect,
+    onToggleMark: () => toggleMarkedQuestion(currentQuestion),
+  });
+
   return {
     answeredCount,
     confirmedAnswers,
@@ -236,12 +265,8 @@ export const useChapterPractice = () => {
     displaySubjectName,
     displayTitle,
     emptyText,
-    goToNextQuestion: () =>
-      setCurrentQuestionIndex((prev) =>
-        getNextQuestionIndex(prev, questions.length)
-      ),
-    goToPreviousQuestion: () =>
-      setCurrentQuestionIndex(getPreviousQuestionIndex),
+    goToNextQuestion,
+    goToPreviousQuestion,
     handleAnswerSelect,
     handleConfirmMultipleAnswer,
     handleStartPractice,

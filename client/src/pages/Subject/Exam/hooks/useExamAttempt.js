@@ -7,6 +7,7 @@ import {
   getNextQuestionIndex,
   getPreviousQuestionIndex,
 } from 'pages/Subject/utils/answerSelection';
+import { useQuestionKeyboardShortcuts } from 'pages/Subject/hooks/useQuestionKeyboardShortcuts';
 import { useExamAnswerAutosave } from './useExamAnswerAutosave';
 import { useExamCountdown } from './useExamCountdown';
 import { useExamDraftPersistence } from './useExamDraftPersistence';
@@ -220,6 +221,27 @@ export const useExamAttempt = () => {
     userExamId,
   });
 
+  const goToNextQuestion = useCallback(
+    () =>
+      setCurrentQuestionIndex((prev) =>
+        getNextQuestionIndex(prev, questions.length)
+      ),
+    [questions.length, setCurrentQuestionIndex]
+  );
+
+  const goToPreviousQuestion = useCallback(
+    () => setCurrentQuestionIndex(getPreviousQuestionIndex),
+    [setCurrentQuestionIndex]
+  );
+
+  useQuestionKeyboardShortcuts({
+    answerCount: currentQuestion?.answers?.length || 0,
+    disabled: isLoading || isSubmitting || isSubmitConfirmOpen || !currentQuestion,
+    onNext: goToNextQuestion,
+    onPrevious: goToPreviousQuestion,
+    onSelectAnswer: handleAnswerSelect,
+  });
+
   useEffect(() => {
     typesetMath();
   }, [currentQuestionIndex, questions]);
@@ -230,12 +252,8 @@ export const useExamAttempt = () => {
     confirmSubmitExam,
     currentQuestion,
     currentQuestionIndex,
-    goToNextQuestion: () =>
-      setCurrentQuestionIndex((prev) =>
-        getNextQuestionIndex(prev, questions.length)
-      ),
-    goToPreviousQuestion: () =>
-      setCurrentQuestionIndex(getPreviousQuestionIndex),
+    goToNextQuestion,
+    goToPreviousQuestion,
     handleAnswerSelect,
     hours,
     isLoading,

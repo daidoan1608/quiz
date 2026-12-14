@@ -2,6 +2,7 @@ import React from 'react';
 import { isMultipleChoice } from 'pages/Subject/utils/questionUtils';
 import QuestionContent from 'pages/Subject/components/QuestionPanelShared/QuestionContent';
 import QuestionPanelShell from 'pages/Subject/components/QuestionPanelShared/QuestionPanelShell';
+import ReportQuestionButton from 'pages/Subject/components/QuestionPanelShared/ReportQuestionButton';
 import SelectableAnswerList from 'pages/Subject/components/QuestionPanelShared/SelectableAnswerList';
 import { getPracticeAnswerClassName } from '../utils/practiceAnswerStyles';
 import ConfirmMultipleAnswerButton from './ConfirmMultipleAnswerButton';
@@ -34,6 +35,7 @@ export const PracticeQuestionPanel = ({
       isPreviousDisabled={currentQuestionIndex === 0}
       onNext={onNext}
       onPrevious={onPrevious}
+      showMarkShortcut={isMarkingEnabled}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
@@ -42,12 +44,15 @@ export const PracticeQuestionPanel = ({
             question={currentQuestion}
           />
         </div>
-        {isMarkingEnabled && (
-          <MarkedQuestionButton
-            isMarked={isMarked}
-            onClick={onToggleMarkedQuestion}
-          />
-        )}
+        <div className="flex shrink-0 items-center gap-1">
+          <ReportQuestionButton questionId={currentQuestion?.questionId} compact />
+          {isMarkingEnabled && (
+            <MarkedQuestionButton
+              isMarked={isMarked}
+              onClick={onToggleMarkedQuestion}
+            />
+          )}
+        </div>
       </div>
       <SelectableAnswerList
         answers={visibleAnswers}

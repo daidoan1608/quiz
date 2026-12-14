@@ -16,6 +16,7 @@ import {
   SafetyCertificateOutlined,
   TableOutlined,
   QuestionCircleOutlined,
+  FlagOutlined,
   HistoryOutlined,
   FolderOpenOutlined,
 } from '@ant-design/icons';
@@ -37,6 +38,7 @@ const items = [
   { key: '/subjects', icon: <TableOutlined />, label: 'Môn học' },
   { key: '/chapters', icon: <BookOutlined />, label: 'Chương' },
   { key: '/questions', icon: <QuestionCircleOutlined />, label: 'Câu hỏi' },
+  { key: '/question-reports', icon: <FlagOutlined />, label: 'Báo lỗi câu hỏi' },
 ];
 
 const menuPermissions = Object.fromEntries(ADMIN_ROUTES.map((route) => [route.path, route.menu]));

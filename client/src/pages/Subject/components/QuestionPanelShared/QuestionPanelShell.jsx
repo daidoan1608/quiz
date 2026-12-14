@@ -1,4 +1,5 @@
 import React from 'react';
+import KeyboardShortcutHint from './KeyboardShortcutHint';
 
 export default function QuestionPanelShell({
   children,
@@ -7,11 +8,12 @@ export default function QuestionPanelShell({
   isPreviousDisabled,
   onNext,
   onPrevious,
+  showMarkShortcut = false,
 }) {
   return (
     <section className="aura-surface-panel col-span-12 flex min-h-[520px] min-w-0 flex-col rounded-2xl lg:col-span-6">
       <div className="min-w-0 flex-grow p-6">{children}</div>
-      <div className="flex items-center justify-between border-t border-gray-200 p-4 dark:border-gray-700">
+      <div className="flex items-center justify-between gap-2 border-t border-gray-200 p-4 dark:border-gray-700">
         <button
           onClick={onPrevious}
           disabled={isPreviousDisabled}
@@ -21,6 +23,9 @@ export default function QuestionPanelShell({
           <span className="material-symbols-outlined text-base">arrow_back</span>
           <span className="hidden sm:inline">{footerLabels.previous}</span>
         </button>
+
+        <KeyboardShortcutHint showMarkShortcut={showMarkShortcut} />
+
         <button
           onClick={onNext}
           disabled={isNextDisabled}

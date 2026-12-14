@@ -5,6 +5,7 @@ import { getAnswerId } from 'pages/Subject/utils/examResultSummary';
 import ReviewAnswerOption from './ReviewAnswerOption';
 import ReviewStatusBadge from './ReviewStatusBadge';
 import AiExplanationBlock from 'components/Ai/AiExplanationBlock';
+import ReportQuestionButton from 'pages/Subject/components/QuestionPanelShared/ReportQuestionButton';
 
 export default function QuestionReviewCard({
   answerBorderStyleClass,
@@ -44,7 +45,10 @@ export default function QuestionReviewCard({
               </div>
             )}
           </div>
-          <ReviewStatusBadge isCorrect={isCorrect} isSkipped={isSkipped} />
+          <div className="flex shrink-0 items-center gap-1.5">
+            <ReportQuestionButton questionId={question.questionId} />
+            <ReviewStatusBadge isCorrect={isCorrect} isSkipped={isSkipped} />
+          </div>
         </div>
 
         <div className={answersLayoutClass}>
