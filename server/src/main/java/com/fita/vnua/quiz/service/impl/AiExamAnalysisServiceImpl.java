@@ -57,6 +57,11 @@ public class AiExamAnalysisServiceImpl implements AiExamAnalysisService {
 
         authorizationService.requireSelfOrAdminMod(userExam.getUser().getUserId(), currentUser);
 
+        if (!"SUBMITTED".equals(userExam.getStatus())) {
+            throw new CustomApiException("ATTEMPT_NOT_SUBMITTED",
+                    "Chỉ có thể phân tích kết quả đối với bài thi đã nộp", HttpStatus.BAD_REQUEST);
+        }
+
         // 2. Kiểm tra Redis cache (kết quả bài thi đã nộp là bất biến nên cache dùng
         // lại vĩnh viễn/30 ngày)
         String cacheKey = "ai:exam-analysis:ue:" + userExamId;

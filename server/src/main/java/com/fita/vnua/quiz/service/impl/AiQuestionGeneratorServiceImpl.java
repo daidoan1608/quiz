@@ -12,8 +12,10 @@ import com.fita.vnua.quiz.model.entity.Question;
 import com.fita.vnua.quiz.model.entity.User;
 import com.fita.vnua.quiz.model.enums.QuestionDifficulty;
 import com.fita.vnua.quiz.model.enums.QuestionType;
+import com.fita.vnua.quiz.model.enums.UserRole;
 import com.fita.vnua.quiz.repository.ChapterRepository;
 import com.fita.vnua.quiz.repository.QuestionRepository;
+import com.fita.vnua.quiz.service.AdminCapabilityService;
 import com.fita.vnua.quiz.service.AiQuestionGeneratorService;
 import com.fita.vnua.quiz.service.ai.AiClient;
 import com.fita.vnua.quiz.service.ai.AiClientRouter;
@@ -24,9 +26,11 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.poi.xwpf.extractor.XWPFWordExtractor;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -43,6 +47,9 @@ public class AiQuestionGeneratorServiceImpl implements AiQuestionGeneratorServic
     private final AiClientRouter aiClientRouter;
     private final ChapterRepository chapterRepository;
     private final QuestionRepository questionRepository;
+    private final AdminCapabilityService adminCapabilityService;
+    private final TransactionTemplate transactionTemplate;
+    private final CacheManager cacheManager;
     private final ObjectMapper objectMapper;
 
     private static final int MAX_EXTRACTED_CHARS = 12000;
@@ -105,6 +112,8 @@ public class AiQuestionGeneratorServiceImpl implements AiQuestionGeneratorServic
             throw new CustomApiException("BAD_REQUEST", "Vui lòng chọn chapterId để lưu câu hỏi vào cơ sở dữ liệu.",
                     HttpStatus.BAD_REQUEST);
         }
+
+        enforceGeneratorPermission(currentUser, chapter);
 
         if (!StringUtils.hasText(documentText) || documentText.trim().length() < 30) {
             throw new CustomApiException("BAD_REQUEST", "Không thể trích xuất nội dung văn bản từ file hoặc tài liệu quá ngắn.",
@@ -340,32 +349,75 @@ public class AiQuestionGeneratorServiceImpl implements AiQuestionGeneratorServic
         return questions;
     }
 
-    private int persistQuestions(List<GeneratedQuestionDto> dtos, Chapter chapter) {
-        int count = 0;
-        for (GeneratedQuestionDto dto : dtos) {
-            Question question = new Question();
-            question.setContent(dto.getContent());
-            question.setDifficulty(dto.getDifficulty());
-            question.setChapter(chapter);
-            question.setQuestionType(QuestionType.SINGLE_CHOICE);
-            question.setExamEnabled(true);
-            question.setPracticeEnabled(true);
-            question.setDeleted(false);
-
-            List<Answer> answers = new ArrayList<>();
-            for (GeneratedAnswerDto aDto : dto.getAnswers()) {
-                Answer answer = new Answer();
-                answer.setContent(aDto.getContent());
-                answer.setIsCorrect(aDto.getIsCorrect());
-                answer.setQuestion(question);
-                answers.add(answer);
-            }
-            question.setAnswers(answers);
-
-            Question saved = questionRepository.save(question);
-            dto.setSavedQuestionId(saved.getQuestionId());
-            count++;
+    private void enforceGeneratorPermission(User currentUser, Chapter chapter) {
+        if (currentUser.getRole() == UserRole.ADMIN) {
+            return;
         }
-        return count;
+        if (chapter != null) {
+            Long subjectId = chapter.getSubject() != null ? chapter.getSubject().getSubjectId() : null;
+            boolean allowed = subjectId != null && (
+                    adminCapabilityService.hasPermission(currentUser, "QUESTION", "CREATE", "SUBJECT", subjectId)
+                            || adminCapabilityService.hasPermission(currentUser, "CHAPTER", "CREATE", "SUBJECT", subjectId)
+                            || adminCapabilityService.hasPermission(currentUser, "SUBJECT", "CREATE", "SUBJECT", subjectId)
+            );
+            if (!allowed) {
+                throw new CustomApiException("FORBIDDEN", "Bạn không có quyền tạo câu hỏi cho môn học này.",
+                        HttpStatus.FORBIDDEN);
+            }
+            return;
+        }
+        boolean hasAnyCreatePermission = adminCapabilityService.hasAnyPermission(currentUser, "QUESTION", "CREATE")
+                || adminCapabilityService.hasAnyPermission(currentUser, "CHAPTER", "CREATE")
+                || adminCapabilityService.hasAnyPermission(currentUser, "SUBJECT", "CREATE");
+        if (!hasAnyCreatePermission) {
+            throw new CustomApiException("FORBIDDEN", "Bạn không có quyền sử dụng chức năng tạo câu hỏi bằng AI.",
+                    HttpStatus.FORBIDDEN);
+        }
+    }
+
+    private int persistQuestions(List<GeneratedQuestionDto> dtos, Chapter chapter) {
+        if (dtos == null || dtos.isEmpty()) {
+            return 0;
+        }
+
+        List<Question> savedQuestions = transactionTemplate.execute(status -> {
+            List<Question> questionsToSave = new ArrayList<>(dtos.size());
+            for (GeneratedQuestionDto dto : dtos) {
+                Question question = new Question();
+                question.setContent(dto.getContent());
+                question.setDifficulty(dto.getDifficulty());
+                question.setChapter(chapter);
+                question.setQuestionType(QuestionType.SINGLE_CHOICE);
+                question.setExamEnabled(true);
+                question.setPracticeEnabled(true);
+                question.setDeleted(false);
+
+                List<Answer> answers = new ArrayList<>();
+                for (GeneratedAnswerDto aDto : dto.getAnswers()) {
+                    Answer answer = new Answer();
+                    answer.setContent(aDto.getContent());
+                    answer.setIsCorrect(aDto.getIsCorrect());
+                    answer.setQuestion(question);
+                    answers.add(answer);
+                }
+                question.setAnswers(answers);
+                questionsToSave.add(question);
+            }
+            return questionRepository.saveAll(questionsToSave);
+        });
+
+        if (savedQuestions == null) {
+            return 0;
+        }
+
+        for (int i = 0; i < savedQuestions.size() && i < dtos.size(); i++) {
+            dtos.get(i).setSavedQuestionId(savedQuestions.get(i).getQuestionId());
+        }
+
+        Cache practiceQuestionsCache = cacheManager.getCache("practiceQuestions");
+        if (practiceQuestionsCache != null) {
+            practiceQuestionsCache.clear();
+        }
+        return savedQuestions.size();
     }
 }

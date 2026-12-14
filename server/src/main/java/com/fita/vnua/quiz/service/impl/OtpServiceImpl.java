@@ -4,6 +4,7 @@ import com.fita.vnua.quiz.exception.CustomApiException;
 import com.fita.vnua.quiz.model.entity.OtpCode;
 import com.fita.vnua.quiz.model.entity.User;
 import com.fita.vnua.quiz.repository.OtpCodeRepository;
+import com.fita.vnua.quiz.repository.RefreshTokenRepository;
 import com.fita.vnua.quiz.repository.UserRepository;
 import com.fita.vnua.quiz.security.CustomUserDetailsService;
 import com.fita.vnua.quiz.security.OtpGenerator;
@@ -26,6 +27,7 @@ import java.util.UUID;
 public class OtpServiceImpl implements OtpService {
 
     private final OtpCodeRepository otpCodeRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
     private final UserRepository userRepository;
     private final EmailService emailService;
     private static final int MAX_FAILED_ATTEMPTS = 5;
@@ -113,7 +115,7 @@ public class OtpServiceImpl implements OtpService {
     }
 
 
-    @Transactional
+    @Transactional(noRollbackFor = CustomApiException.class)
     public void resetPassword(String resetToken, String newPassword) {
         if (!StringUtils.hasText(resetToken)) {
             auditLogService.recordSecurityEvent("PASSWORD_RESET_FAILED", "reset-token", "Token không hợp lệ");
@@ -140,6 +142,7 @@ public class OtpServiceImpl implements OtpService {
         User user = otpCode.getUser();
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
+        refreshTokenRepository.revokeAllByUserId(user.getUserId());
         customUserDetailsService.evictUser(user.getUsername(), user.getEmail());
 
         // Xoá OTP + resetToken sau khi dùng

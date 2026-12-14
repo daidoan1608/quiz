@@ -15,6 +15,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.access.expression.method.DefaultMethodSecurityExpressionHandler;
 import org.springframework.security.access.expression.method.MethodSecurityExpressionHandler;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -43,6 +44,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.net.InetAddress;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Supplier;
@@ -102,8 +104,17 @@ public class SecurityConfig {
                                 "/ws-native/**",
                                 "/avatars/**", // Cho phép xem ảnh
                                 "/questions/**", // Cho phép xem ảnh câu hỏi
-                                "/actuator/**" // Endpoint metrics và health check cho Prometheus
+                                "/actuator/health",
+                                "/actuator/health/**"
                         ).permitAll()
+
+                        .requestMatchers("/actuator/prometheus").access((authentication, context) -> {
+                            boolean isAdmin = authentication.get() != null
+                                    && authentication.get().getAuthorities().stream()
+                                    .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+                            return new AuthorizationDecision(isAdmin || isInternalDirectScrape(context.getRequest()));
+                        })
+                        .requestMatchers("/actuator/**").hasRole("ADMIN")
 
                         .requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN", "MOD")
                         .requestMatchers("/api/v1/mod/**").hasAnyRole("ADMIN", "MOD")
@@ -124,6 +135,22 @@ public class SecurityConfig {
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    private boolean isInternalDirectScrape(HttpServletRequest request) {
+        if (request == null || StringUtils.hasText(request.getHeader("X-Forwarded-For"))) {
+            return false;
+        }
+        String remoteAddr = request.getRemoteAddr();
+        if (!StringUtils.hasText(remoteAddr)) {
+            return false;
+        }
+        try {
+            InetAddress address = InetAddress.getByName(remoteAddr);
+            return address.isLoopbackAddress() || address.isSiteLocalAddress();
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     // --- BEAN CẤU HÌNH CORS (Thay thế cho WebConfig) ---

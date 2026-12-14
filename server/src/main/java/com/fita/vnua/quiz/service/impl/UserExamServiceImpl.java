@@ -26,6 +26,7 @@ import com.fita.vnua.quiz.service.mapper.UserExamMapper;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.data.domain.Page;
@@ -73,6 +74,9 @@ public class UserExamServiceImpl implements UserExamService {
     private final StringRedisTemplate stringRedisTemplate;
     private final RankingService rankingService;
     private final UserExamAdminService userExamAdminService;
+
+    @Value("${app.exam.submit-grace-seconds:30}")
+    private long examSubmitGraceSeconds = 30L;
 
     @Override
     public List<UserExamSummaryDto> getUserExamSummaries(LocalDateTime fromDate, LocalDateTime toDate) {
@@ -389,6 +393,7 @@ public class UserExamServiceImpl implements UserExamService {
 
     private ExamAttemptResponse saveAttemptAnswerInternal(UserExam userExam, Long userExamId,
             SaveExamAttemptAnswerRequest request) {
+        validateAttemptNotExpired(userExam);
         Question question = questionRepository.findById(request.getQuestionId())
                 .orElseThrow(() -> new EntityNotFoundException("Không tìm thấy câu hỏi"));
         if (!isQuestionInAttempt(userExam, question.getQuestionId())) {
@@ -436,6 +441,7 @@ public class UserExamServiceImpl implements UserExamService {
             UUID currentUserId) {
         return withAttemptWriteQueue(userExamId, () -> {
             UserExam userExam = getInProgressUserExam(userExamId, currentUserId);
+            validateAttemptNotExpired(userExam);
             updateAttemptProgressFields(userExam, request.getCurrentQuestionIndex(), request.getRemainingTime());
             return buildLightAttemptResponse(userExamRepository.save(userExam));
         });
@@ -546,11 +552,14 @@ public class UserExamServiceImpl implements UserExamService {
             }
         }
         float score = questions.isEmpty() ? 0 : ((float) correctAnswersCount / questions.size()) * 100;
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime deadline = resolveAttemptDeadline(userExam, false);
+        LocalDateTime effectiveEndTime = (deadline != null && now.isAfter(deadline)) ? deadline : now;
         userExam.setScore(score);
-        userExam.setEndTime(LocalDateTime.now());
+        userExam.setEndTime(effectiveEndTime);
         userExam.setStatus("SUBMITTED");
         userExam.setRemainingTime(0);
-        userExam.setUpdatedAt(LocalDateTime.now());
+        userExam.setUpdatedAt(now);
         return userExamMapper.toListDto(userExamRepository.save(userExam));
     }
 
@@ -627,9 +636,35 @@ public class UserExamServiceImpl implements UserExamService {
             if (maxRemainingTime != null && remainingTime > maxRemainingTime) {
                 throw new CustomApiException("Thời gian còn lại vượt quá thời lượng đề thi", HttpStatus.BAD_REQUEST);
             }
-            userExam.setRemainingTime(Math.max(remainingTime, 0));
+            int clampedRemaining = Math.max(remainingTime, 0);
+            LocalDateTime deadline = resolveAttemptDeadline(userExam, false);
+            if (deadline != null) {
+                long serverRemaining = Math.max(0L, Duration.between(LocalDateTime.now(), deadline).getSeconds());
+                clampedRemaining = (int) Math.min(clampedRemaining, serverRemaining);
+            }
+            userExam.setRemainingTime(clampedRemaining);
         }
         userExam.setUpdatedAt(LocalDateTime.now());
+    }
+
+    private void validateAttemptNotExpired(UserExam userExam) {
+        LocalDateTime deadlineWithGrace = resolveAttemptDeadline(userExam, true);
+        if (deadlineWithGrace != null && LocalDateTime.now().isAfter(deadlineWithGrace)) {
+            throw new CustomApiException("ATTEMPT_EXPIRED", "Đã hết thời gian làm bài", HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    private LocalDateTime resolveAttemptDeadline(UserExam userExam, boolean includeGrace) {
+        if (userExam == null || userExam.getStartTime() == null
+                || userExam.getExam() == null || userExam.getExam().getDuration() == null
+                || userExam.getExam().getDuration() <= 0) {
+            return null;
+        }
+        LocalDateTime baseDeadline = userExam.getStartTime().plusMinutes(userExam.getExam().getDuration());
+        if (!includeGrace || examSubmitGraceSeconds <= 0) {
+            return baseDeadline;
+        }
+        return baseDeadline.plusSeconds(examSubmitGraceSeconds);
     }
 
     private void validateAnswerSelection(Question question, List<Long> answerIds) {

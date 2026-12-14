@@ -206,6 +206,7 @@ public class UserServiceImpl implements UserService {
         }
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
+        refreshTokenRepository.revokeAllByUserId(userId);
         customUserDetailsService.evictUser(user.getUsername(), user.getEmail());
     }
 

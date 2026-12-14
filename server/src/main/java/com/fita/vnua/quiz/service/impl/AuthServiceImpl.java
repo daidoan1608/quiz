@@ -98,13 +98,13 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = CustomApiException.class)
     public RefreshTokenResult refreshTokens(UUID refreshTokenId) {
         return refreshTokens(refreshTokenId, true);
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = CustomApiException.class)
     public RefreshTokenResult refreshTokens(UUID refreshTokenId, boolean rememberMe) {
         RefreshToken refreshToken = refreshTokenRepository.findByToken(refreshTokenId)
                 .orElseThrow(() -> new CustomApiException("Phiên đăng nhập không tồn tại hoặc đã bị thu hồi", HttpStatus.UNAUTHORIZED));
@@ -165,6 +165,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    @Transactional(noRollbackFor = CustomApiException.class)
     public String refreshAccessToken(UUID refreshTokenId) {
         return refreshTokens(refreshTokenId).accessToken();
     }
@@ -189,6 +190,7 @@ public class AuthServiceImpl implements AuthService {
         }
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
+        refreshTokenRepository.revokeAllByUserId(userId);
         evictUserDetailsCache(user);
     }
 
