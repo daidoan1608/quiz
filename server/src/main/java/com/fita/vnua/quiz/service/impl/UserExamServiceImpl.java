@@ -26,6 +26,7 @@ import com.fita.vnua.quiz.service.mapper.UserExamMapper;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.dao.CannotAcquireLockException;
@@ -33,11 +34,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -61,6 +63,14 @@ public class UserExamServiceImpl implements UserExamService {
     private static final int ATTEMPT_WRITE_QUEUE_MAX_ATTEMPTS = 50;
     private static final long ATTEMPT_WRITE_QUEUE_WAIT_MS = 100L;
     private static final Duration ATTEMPT_START_LOCK_TTL = Duration.ofSeconds(10);
+    private static final DefaultRedisScript<Long> RELEASE_LOCK_SCRIPT = createReleaseLockScript();
+
+    private static DefaultRedisScript<Long> createReleaseLockScript() {
+        DefaultRedisScript<Long> script = new DefaultRedisScript<>();
+        script.setScriptText("if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end");
+        script.setResultType(Long.class);
+        return script;
+    }
 
     private final UserExamRepository userExamRepository;
     private final UserAnswerRepository userAnswerRepository;
@@ -74,6 +84,9 @@ public class UserExamServiceImpl implements UserExamService {
     private final StringRedisTemplate stringRedisTemplate;
     private final RankingService rankingService;
     private final UserExamAdminService userExamAdminService;
+
+    @Autowired(required = false)
+    private TransactionTemplate transactionTemplate;
 
     @Value("${app.exam.submit-grace-seconds:30}")
     private long examSubmitGraceSeconds = 30L;
@@ -278,10 +291,10 @@ public class UserExamServiceImpl implements UserExamService {
     }
 
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public ExamAttemptResponse startOrResumeAttempt(StartExamAttemptRequest request, UUID currentUserId) {
         return withAttemptStartLock(currentUserId, request.getExamId(),
-                () -> startOrResumeAttemptInternal(request, currentUserId));
+                () -> executeInTransaction(() -> startOrResumeAttemptInternal(request, currentUserId)));
     }
 
     private ExamAttemptResponse startOrResumeAttemptInternal(StartExamAttemptRequest request, UUID currentUserId) {
@@ -341,7 +354,7 @@ public class UserExamServiceImpl implements UserExamService {
                 try {
                     return action.get();
                 } finally {
-                    releaseLockAfterTransaction(lockKey, lockToken);
+                    releaseLock(lockKey, lockToken);
                 }
             }
             sleepBeforeRetryingAttemptWrite();
@@ -351,44 +364,35 @@ public class UserExamServiceImpl implements UserExamService {
     }
 
     @Override
-    @Transactional
+    @Transactional(readOnly = true)
     public List<ExamAttemptResponse> getInProgressAttempts(UUID userId) {
         List<UserExam> inProgressExams = userExamRepository.findInProgressByUserId(userId);
         List<ExamAttemptResponse> responses = new ArrayList<>();
-        List<UserExam> cancelledExams = new ArrayList<>();
 
         for (UserExam userExam : inProgressExams) {
             List<UserAnswer> answers = userAnswerRepository.findUserAnswersByUserExamId(userExam.getUserExamId());
             if (answers.isEmpty()) {
-                LocalDateTime now = LocalDateTime.now();
-                userExam.setStatus("CANCELLED");
-                userExam.setEndTime(now);
-                userExam.setUpdatedAt(now);
-                cancelledExams.add(userExam);
                 continue;
             }
             List<QuestionDto> questions = getAttemptQuestionDtos(userExam);
             responses.add(userExamMapper.toAttemptResponse(userExam, answers, questions));
         }
 
-        if (!cancelledExams.isEmpty()) {
-            userExamRepository.saveAll(cancelledExams);
-        }
         return responses;
     }
 
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public ExamAttemptResponse saveAttemptAnswer(Long userExamId, SaveExamAttemptAnswerRequest request,
             UUID currentUserId) {
-        return withAttemptWriteQueue(userExamId, () -> {
+        return withAttemptWriteQueue(userExamId, () -> executeInTransaction(() -> {
             try {
                 UserExam userExam = getInProgressUserExam(userExamId, currentUserId);
                 return saveAttemptAnswerInternal(userExam, userExamId, request);
             } catch (CannotAcquireLockException exception) {
                 throw new CustomApiException("Đang lưu đáp án, vui lòng thử lại", HttpStatus.CONFLICT);
             }
-        });
+        }));
     }
 
     private ExamAttemptResponse saveAttemptAnswerInternal(UserExam userExam, Long userExamId,
@@ -436,15 +440,22 @@ public class UserExamServiceImpl implements UserExamService {
     }
 
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public ExamAttemptResponse updateAttemptProgress(Long userExamId, UpdateExamAttemptProgressRequest request,
             UUID currentUserId) {
-        return withAttemptWriteQueue(userExamId, () -> {
+        return withAttemptWriteQueue(userExamId, () -> executeInTransaction(() -> {
             UserExam userExam = getInProgressUserExam(userExamId, currentUserId);
             validateAttemptNotExpired(userExam);
             updateAttemptProgressFields(userExam, request.getCurrentQuestionIndex(), request.getRemainingTime());
             return buildLightAttemptResponse(userExamRepository.save(userExam));
-        });
+        }));
+    }
+
+    private <T> T executeInTransaction(Supplier<T> action) {
+        if (transactionTemplate == null) {
+            return action.get();
+        }
+        return transactionTemplate.execute(status -> action.get());
     }
 
     private <T> T withAttemptWriteQueue(Long userExamId, Supplier<T> action) {
@@ -458,7 +469,7 @@ public class UserExamServiceImpl implements UserExamService {
                 try {
                     return action.get();
                 } finally {
-                    releaseLockAfterTransaction(lockKey, lockToken);
+                    releaseLock(lockKey, lockToken);
                 }
             }
             sleepBeforeRetryingAttemptWrite();
@@ -467,24 +478,11 @@ public class UserExamServiceImpl implements UserExamService {
         throw new CustomApiException("Hệ thống đang lưu tiến độ, vui lòng thử lại", HttpStatus.CONFLICT);
     }
 
-    private void releaseLockAfterTransaction(String lockKey, String lockToken) {
-        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            releaseLock(lockKey, lockToken);
-            return;
-        }
-
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCompletion(int status) {
-                releaseLock(lockKey, lockToken);
-            }
-        });
-    }
-
     private void releaseLock(String lockKey, String lockToken) {
-        String currentToken = stringRedisTemplate.opsForValue().get(lockKey);
-        if (lockToken.equals(currentToken)) {
-            stringRedisTemplate.delete(lockKey);
+        try {
+            stringRedisTemplate.execute(RELEASE_LOCK_SCRIPT, List.of(lockKey), lockToken);
+        } catch (Exception ex) {
+            log.warn("Failed to release Redis lock key={}: {}", lockKey, ex.getMessage());
         }
     }
 
@@ -498,13 +496,13 @@ public class UserExamServiceImpl implements UserExamService {
     }
 
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     @CacheEvict(value = "ranking", allEntries = true)
     public UserExamDto submitAttempt(Long userExamId, UUID currentUserId) {
-        return withAttemptWriteQueue(userExamId, () -> {
+        return withAttemptWriteQueue(userExamId, () -> executeInTransaction(() -> {
             UserExam userExam = getInProgressUserExam(userExamId, currentUserId);
             return submitAttemptInternal(userExam, userExamId);
-        });
+        }));
     }
 
     @Override

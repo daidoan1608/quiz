@@ -136,10 +136,12 @@ public class UserServiceImpl implements UserService {
 
 
     @Override
+    @Transactional
     public UserCommand update(UUID userId, UserCommand command) {
         var existingUser = userRepository.findById(userId)
                 .orElseThrow(() -> new CustomApiException("Không tìm thấy người dùng", HttpStatus.NOT_FOUND));
         ensureActiveUser(existingUser);
+        String oldEmail = existingUser.getEmail();
         if (command.getFullName() != null) {
             existingUser.setFullName(command.getFullName());
         }
@@ -163,15 +165,20 @@ public class UserServiceImpl implements UserService {
             existingUser.setPassword(passwordEncoder.encode(command.getPassword()));
         }
         var updatedUser = userRepository.save(existingUser);
-        customUserDetailsService.evictUser(existingUser.getUsername(), existingUser.getEmail());
+        customUserDetailsService.evictUser(updatedUser.getUsername(), oldEmail);
+        if (updatedUser.getEmail() != null && !updatedUser.getEmail().equals(oldEmail)) {
+            customUserDetailsService.evictUser(updatedUser.getUsername(), updatedUser.getEmail());
+        }
         return userMapper.toUserCommand(updatedUser);
     }
 
     @Override
+    @Transactional
     public UserResponse updateProfileResponse(UUID userId, UpdateProfileRequest request) {
         var existingUser = userRepository.findById(userId)
                 .orElseThrow(() -> new CustomApiException("Không tìm thấy người dùng", HttpStatus.NOT_FOUND));
         ensureActiveUser(existingUser);
+        String oldEmail = existingUser.getEmail();
         if (request.getFullName() != null) {
             existingUser.setFullName(request.getFullName());
         }
@@ -188,7 +195,10 @@ public class UserServiceImpl implements UserService {
             existingUser.setAddress(request.getAddress());
         }
         var savedUser = userRepository.save(existingUser);
-        customUserDetailsService.evictUser(savedUser.getUsername(), savedUser.getEmail());
+        customUserDetailsService.evictUser(savedUser.getUsername(), oldEmail);
+        if (savedUser.getEmail() != null && !savedUser.getEmail().equals(oldEmail)) {
+            customUserDetailsService.evictUser(savedUser.getUsername(), savedUser.getEmail());
+        }
         return userMapper.toUserResponse(savedUser);
     }
 
@@ -260,13 +270,13 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    @CacheEvict(value = "userDetails", allEntries = true)
     public boolean updateAvatar(UUID userId, String avatarUrl) {
         var existingUser = userRepository.findById(userId)
                 .orElseThrow(() -> new CustomApiException("Không tìm thấy người dùng", HttpStatus.NOT_FOUND));
         ensureActiveUser(existingUser);
         existingUser.setAvatarUrl(avatarUrl);
         userRepository.save(existingUser);
+        customUserDetailsService.evictUser(existingUser.getUsername(), existingUser.getEmail());
         return true;
     }
 

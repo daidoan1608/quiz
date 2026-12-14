@@ -15,10 +15,16 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.HexFormat;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -62,8 +68,17 @@ public class OtpServiceImpl implements OtpService {
         otpCodeSaved.setUser(user.get());
         otpCodeRepository.save(otpCodeSaved);
 
-        // Gửi email
-        emailService.sendOtpEmail(email, otp);
+        // Gửi email sau khi transaction commit để không giữ kết nối DB trong lúc gọi SMTP
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    emailService.sendOtpEmail(email, otp);
+                }
+            });
+        } else {
+            emailService.sendOtpEmail(email, otp);
+        }
         auditLogService.recordSecurityEvent("OTP_SENT", maskEmail(email), "Đã gửi OTP đặt lại mật khẩu");
     }
 
@@ -105,7 +120,7 @@ public class OtpServiceImpl implements OtpService {
         }
 
         String resetToken = UUID.randomUUID().toString();
-        otpCode.setResetToken(passwordEncoder.encode(resetToken));
+        otpCode.setResetToken(hashResetToken(resetToken));
         otpCode.setFailedAttempts(0);
         otpCode.setResetTokenExpiry(Instant.now().plus(15, ChronoUnit.MINUTES));
         otpCodeRepository.save(otpCode);
@@ -122,9 +137,14 @@ public class OtpServiceImpl implements OtpService {
             throw new CustomApiException("INVALID_RESET_TOKEN", "Token không hợp lệ", HttpStatus.BAD_REQUEST);
         }
 
-        Optional<OtpCode> otpCodeOpt = otpCodeRepository.findActiveResetTokens(Instant.now()).stream()
-                .filter(code -> code.getResetToken() != null && passwordEncoder.matches(resetToken, code.getResetToken()))
-                .findFirst();
+        Optional<OtpCode> otpCodeOpt = otpCodeRepository.findByResetToken(hashResetToken(resetToken));
+        if (otpCodeOpt.isEmpty()) {
+            otpCodeOpt = otpCodeRepository.findActiveResetTokens(Instant.now()).stream()
+                    .filter(code -> code.getResetToken() != null
+                            && code.getResetToken().startsWith("$2")
+                            && passwordEncoder.matches(resetToken, code.getResetToken()))
+                    .findFirst();
+        }
         if (otpCodeOpt.isEmpty()) {
             auditLogService.recordSecurityEvent("PASSWORD_RESET_FAILED", "reset-token", "Token không hợp lệ");
             throw new CustomApiException("INVALID_RESET_TOKEN", "Token không hợp lệ", HttpStatus.BAD_REQUEST);
@@ -148,6 +168,16 @@ public class OtpServiceImpl implements OtpService {
         // Xoá OTP + resetToken sau khi dùng
         otpCodeRepository.deleteByUserId(user.getUserId());
         auditLogService.recordSecurityEvent("PASSWORD_RESET_SUCCESS", maskEmail(user.getEmail()), "Đặt lại mật khẩu thành công");
+    }
+
+    private String hashResetToken(String rawToken) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hashed = digest.digest(rawToken.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hashed);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 algorithm not available", e);
+        }
     }
 
     private String maskEmail(String email) {

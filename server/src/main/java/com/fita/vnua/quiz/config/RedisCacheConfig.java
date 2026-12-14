@@ -57,7 +57,8 @@ public class RedisCacheConfig implements CachingConfigurer {
                 .withCacheConfiguration("practiceQuestions", cacheWithTtl(Duration.ofMinutes(5), keyPrefix))
                 .withCacheConfiguration("ranking", cacheWithTtl(Duration.ofSeconds(60), keyPrefix))
                 .withCacheConfiguration("userDetails", cacheWithTtl(Duration.ofMinutes(5), keyPrefix))
-                .withCacheConfiguration("notificationUnreadCount", cacheWithTtl(Duration.ofSeconds(60), keyPrefix));
+                .withCacheConfiguration("notificationUnreadCount", cacheWithTtl(Duration.ofSeconds(60), keyPrefix))
+                .withCacheConfiguration("dashboardStats", cacheWithTtl(Duration.ofSeconds(60), keyPrefix));
     }
 
     @Override
@@ -114,6 +115,7 @@ public class RedisCacheConfig implements CachingConfigurer {
                 .allowIfSubType("com.fita.vnua.quiz")
                 .allowIfSubType("java.util")
                 .allowIfSubType("java.lang")
+                .allowIfSubType("java.time")
                 .build();
         objectMapper.activateDefaultTypingAsProperty(
                 typeValidator,

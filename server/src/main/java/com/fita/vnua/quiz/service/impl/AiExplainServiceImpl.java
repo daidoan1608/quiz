@@ -25,7 +25,9 @@ import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -37,11 +39,23 @@ public class AiExplainServiceImpl implements AiExplainService {
     private static final long SSE_TIMEOUT_MS = 90_000L;
     private static final AtomicInteger STREAM_THREAD_SEQ = new AtomicInteger(1);
 
-    private final ExecutorService streamExecutor = Executors.newCachedThreadPool(runnable -> {
-        Thread thread = new Thread(runnable, "ai-explain-sse-" + STREAM_THREAD_SEQ.getAndIncrement());
-        thread.setDaemon(true);
-        return thread;
-    });
+    private static final int STREAM_CORE_THREADS = 8;
+    private static final int STREAM_MAX_THREADS = 32;
+    private static final int STREAM_QUEUE_CAPACITY = 64;
+
+    private final ExecutorService streamExecutor = new ThreadPoolExecutor(
+            STREAM_CORE_THREADS,
+            STREAM_MAX_THREADS,
+            60L,
+            TimeUnit.SECONDS,
+            new LinkedBlockingQueue<>(STREAM_QUEUE_CAPACITY),
+            runnable -> {
+                Thread thread = new Thread(runnable, "ai-explain-sse-" + STREAM_THREAD_SEQ.getAndIncrement());
+                thread.setDaemon(true);
+                return thread;
+            },
+            new ThreadPoolExecutor.AbortPolicy()
+    );
 
     private final QuestionRepository questionRepository;
     private final AiClientRouter aiClientRouter;

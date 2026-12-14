@@ -330,7 +330,8 @@ public interface UserExamRepository extends JpaRepository<UserExam, Long> {
                         @Param("subjectId") Long subjectId,
                         @Param("examId") Long examId,
                         @Param("startedFrom") LocalDateTime startedFrom,
-                        @Param("startedTo") LocalDateTime startedTo);
+                        @Param("startedTo") LocalDateTime startedTo,
+                        Pageable pageable);
 
         @Query("""
                         SELECT ue.user.userId, ue.user.username, ue.user.fullName, COUNT(ue), MAX(ue.startTime)
@@ -346,7 +347,8 @@ public interface UserExamRepository extends JpaRepository<UserExam, Long> {
                         @Param("subjectId") Long subjectId,
                         @Param("examId") Long examId,
                         @Param("startedFrom") LocalDateTime startedFrom,
-                        @Param("startedTo") LocalDateTime startedTo);
+                        @Param("startedTo") LocalDateTime startedTo,
+                        Pageable pageable);
 
         @Query("""
                         SELECT COUNT(ue),
@@ -388,7 +390,8 @@ public interface UserExamRepository extends JpaRepository<UserExam, Long> {
                         @Param("subjectId") Long subjectId,
                         @Param("examId") Long examId,
                         @Param("startedFrom") LocalDateTime startedFrom,
-                        @Param("startedTo") LocalDateTime startedTo);
+                        @Param("startedTo") LocalDateTime startedTo,
+                        Pageable pageable);
 
         @Query("""
                         SELECT ue.exam.subject.subjectId,
@@ -410,7 +413,8 @@ public interface UserExamRepository extends JpaRepository<UserExam, Long> {
                         @Param("subjectId") Long subjectId,
                         @Param("examId") Long examId,
                         @Param("startedFrom") LocalDateTime startedFrom,
-                        @Param("startedTo") LocalDateTime startedTo);
+                        @Param("startedTo") LocalDateTime startedTo,
+                        Pageable pageable);
 
         @Query("""
                         SELECT ue.user.userId,
@@ -436,5 +440,6 @@ public interface UserExamRepository extends JpaRepository<UserExam, Long> {
                         @Param("subjectId") Long subjectId,
                         @Param("examId") Long examId,
                         @Param("startedFrom") LocalDateTime startedFrom,
-                        @Param("startedTo") LocalDateTime startedTo);
+                        @Param("startedTo") LocalDateTime startedTo,
+                        Pageable pageable);
 }

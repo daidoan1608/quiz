@@ -11,6 +11,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -57,44 +59,59 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
     @Query("SELECT q FROM Question q JOIN q.chapter c JOIN c.subject s WHERE s.subjectId = :subjectId AND q.deleted = false")
     List<Question> findQuestionsBySubjectId(@Param("subjectId") Long subjectId);
 
-    @Query(value = "SELECT q.* FROM question q " +
+    @Query(value = "SELECT q.question_id FROM question q " +
             "JOIN chapter c ON q.chapter_id = c.chapter_id " +
             "WHERE c.subject_id = :subjectId " +
             "AND q.deleted = false " +
             "AND q.exam_enabled = true " +
-            "AND (:difficulty IS NULL OR q.difficulty = :difficulty) " +
-            "ORDER BY RAND() " +
-            "LIMIT :number", nativeQuery = true)
-    List<Question> findQuestionsBySubjectAndDifficulty(
+            "AND (:difficulty IS NULL OR q.difficulty = :difficulty)", nativeQuery = true)
+    List<Long> findExamQuestionIdsBySubjectAndDifficulty(
             @Param("subjectId") Long subjectId,
-            @Param("difficulty") String difficulty,
-            @Param("number") int number);
+            @Param("difficulty") String difficulty);
 
-    @Query(value = "SELECT q.* FROM question q " +
+    default List<Question> findQuestionsBySubjectAndDifficulty(Long subjectId, String difficulty, int number) {
+        return sampleQuestionsByIds(findExamQuestionIdsBySubjectAndDifficulty(subjectId, difficulty), number);
+    }
+
+    @Query(value = "SELECT q.question_id FROM question q " +
             "JOIN chapter c ON q.chapter_id = c.chapter_id " +
             "WHERE c.chapter_id = :chapterId " +
             "AND q.deleted = false " +
             "AND q.exam_enabled = true " +
-            "AND (:difficulty IS NULL OR q.difficulty = :difficulty) " +
-            "ORDER BY RAND() " +
-            "LIMIT :number", nativeQuery = true)
-    List<Question> findQuestionsByChapterAndDifficulty(
+            "AND (:difficulty IS NULL OR q.difficulty = :difficulty)", nativeQuery = true)
+    List<Long> findExamQuestionIdsByChapterAndDifficulty(
             @Param("chapterId") Long chapterId,
-            @Param("difficulty") String difficulty,
-            @Param("number") int number);
+            @Param("difficulty") String difficulty);
 
-    @Query(value = "SELECT q.* FROM question q " +
+    default List<Question> findQuestionsByChapterAndDifficulty(Long chapterId, String difficulty, int number) {
+        return sampleQuestionsByIds(findExamQuestionIdsByChapterAndDifficulty(chapterId, difficulty), number);
+    }
+
+    @Query(value = "SELECT q.question_id FROM question q " +
             "JOIN chapter c ON q.chapter_id = c.chapter_id " +
             "WHERE c.chapter_id = :chapterId " +
             "AND q.deleted = false " +
             "AND q.practice_enabled = true " +
-            "AND (:difficulty IS NULL OR q.difficulty = :difficulty) " +
-            "ORDER BY RAND() " +
-            "LIMIT :number", nativeQuery = true)
-    List<Question> findPracticeQuestionsByChapterAndDifficulty(
+            "AND (:difficulty IS NULL OR q.difficulty = :difficulty)", nativeQuery = true)
+    List<Long> findPracticeQuestionIdsByChapterAndDifficulty(
             @Param("chapterId") Long chapterId,
-            @Param("difficulty") String difficulty,
-            @Param("number") int number);
+            @Param("difficulty") String difficulty);
+
+    default List<Question> findPracticeQuestionsByChapterAndDifficulty(Long chapterId, String difficulty, int number) {
+        return sampleQuestionsByIds(findPracticeQuestionIdsByChapterAndDifficulty(chapterId, difficulty), number);
+    }
+
+    default List<Question> sampleQuestionsByIds(List<Long> candidateIds, int number) {
+        if (candidateIds == null || candidateIds.isEmpty() || number <= 0) {
+            return Collections.emptyList();
+        }
+        List<Long> shuffled = new ArrayList<>(candidateIds);
+        Collections.shuffle(shuffled);
+        List<Long> selectedIds = shuffled.subList(0, Math.min(number, shuffled.size()));
+        List<Question> fetched = new ArrayList<>(findWithDetailsByQuestionIds(selectedIds));
+        Collections.shuffle(fetched);
+        return fetched;
+    }
 
     @Query("""
             SELECT COUNT(q)
@@ -118,16 +135,10 @@ public interface QuestionRepository extends JpaRepository<Question, Long> {
         return findQuestionsByChapterAndDifficulty(chapterId, null, number);
     }
 
-    // Lấy ngẫu nhiên số lượng câu hỏi theo subjectId
-    @Query(value = "SELECT q.* FROM question q " +
-            "JOIN chapter c ON q.chapter_id = c.chapter_id " +
-            "WHERE c.subject_id = :subjectId " +
-            "AND q.deleted = false " +
-            "AND q.exam_enabled = true " +
-            "ORDER BY RAND() LIMIT :number", nativeQuery = true)
-    List<Question> findRandomQuestionsBySubject(
-            @Param("subjectId") Long subjectId,
-            @Param("number") int number);
+    // Lấy ngẫu nhiên số lượng câu hỏi theo subjectId (tránh ORDER BY RAND() full-table filesort)
+    default List<Question> findRandomQuestionsBySubject(Long subjectId, int number) {
+        return findQuestionsBySubjectAndDifficulty(subjectId, null, number);
+    }
 
     @Query("""
             SELECT DISTINCT q FROM ExamQuestion eq

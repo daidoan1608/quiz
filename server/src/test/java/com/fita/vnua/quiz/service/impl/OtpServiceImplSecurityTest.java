@@ -106,8 +106,11 @@ class OtpServiceImplSecurityTest {
             assertThat(resetToken).isNotBlank();
             OtpCode persistedOtp = otpCodeRepository.findByUser(user).orElseThrow();
             assertThat(persistedOtp.getResetToken()).isNotEqualTo(resetToken);
-            assertThat(passwordEncoder.matches(resetToken, persistedOtp.getResetToken())).isTrue();
+            assertThat(persistedOtp.getResetToken()).matches("^[0-9a-f]{64}$");
             assertThat(persistedOtp.getFailedAttempts()).isZero();
+
+            otpService.resetPassword(resetToken, "new-secret-password");
+            assertThat(otpCodeRepository.findByUser(user)).isEmpty();
         } finally {
             otpCodeRepository.findByUser(user).ifPresent(otpCodeRepository::delete);
             userRepository.delete(user);

@@ -10,6 +10,8 @@ import com.fita.vnua.quiz.repository.UserExamRepository;
 import com.fita.vnua.quiz.repository.UserRepository;
 import com.fita.vnua.quiz.service.StatisticsService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +33,10 @@ public class StatisticsServiceImpl implements StatisticsService {
     private final UserAnswerRepository userAnswerRepository;
 
     @Override
+    @Cacheable(
+            value = "dashboardStats",
+            key = "T(String).format('%d:%d:%d:%d:%s:%s:%s:%s:%d:%d:%d', #hotSubjectsLimit, #wrongQuestionsLimit, #activeUsersLimit, #attemptsDays, #subjectId, #examId, #startedFrom, #startedTo, #examPerformanceLimit, #subjectPerformanceLimit, #rankingLimit)"
+    )
     public Map<String, Object> getStatistics(
             int hotSubjectsLimit,
             int wrongQuestionsLimit,
@@ -80,28 +86,28 @@ public class StatisticsServiceImpl implements StatisticsService {
                         startedTo).stream()
                 .map(row -> row("date", String.valueOf(row[0]), "attempts", row[1]))
                 .toList());
-        stats.put("hotSubjects", userExamRepository.countAttemptsBySubject(subjectId, examId, startedFrom, startedTo).stream()
-                .limit(safeHotSubjectsLimit)
+        stats.put("hotSubjects", userExamRepository.countAttemptsBySubject(
+                        subjectId, examId, startedFrom, startedTo, PageRequest.of(0, safeHotSubjectsLimit)).stream()
                 .map(row -> row("subjectName", row[0], "attempts", row[1]))
                 .toList());
-        stats.put("mostWrongQuestions", userAnswerRepository.findMostWrongQuestionsForDashboard(subjectId, examId, startedFrom, startedTo).stream()
-                .limit(safeWrongQuestionsLimit)
+        stats.put("mostWrongQuestions", userAnswerRepository.findMostWrongQuestionsForDashboard(
+                        subjectId, examId, startedFrom, startedTo, PageRequest.of(0, safeWrongQuestionsLimit)).stream()
                 .map(this::mapWrongQuestion)
                 .toList());
-        stats.put("activeUsers", userExamRepository.findActiveUsersByAttemptCount(subjectId, examId, startedFrom, startedTo).stream()
-                .limit(safeActiveUsersLimit)
+        stats.put("activeUsers", userExamRepository.findActiveUsersByAttemptCount(
+                        subjectId, examId, startedFrom, startedTo, PageRequest.of(0, safeActiveUsersLimit)).stream()
                 .map(row -> row("userId", row[0], "username", row[1], "fullName", row[2], "attempts", row[3], "lastAttemptAt", row[4]))
                 .toList());
-        stats.put("scoreByExam", userExamRepository.scoreByExam(subjectId, examId, startedFrom, startedTo).stream()
-                .limit(safeExamPerformanceLimit)
+        stats.put("scoreByExam", userExamRepository.scoreByExam(
+                        subjectId, examId, startedFrom, startedTo, PageRequest.of(0, safeExamPerformanceLimit)).stream()
                 .map(this::mapScoreByExam)
                 .toList());
-        stats.put("scoreBySubject", userExamRepository.scoreBySubject(subjectId, examId, startedFrom, startedTo).stream()
-                .limit(safeSubjectPerformanceLimit)
+        stats.put("scoreBySubject", userExamRepository.scoreBySubject(
+                        subjectId, examId, startedFrom, startedTo, PageRequest.of(0, safeSubjectPerformanceLimit)).stream()
                 .map(this::mapScoreBySubject)
                 .toList());
-        stats.put("ranking", userExamRepository.rankUsersByResults(subjectId, examId, startedFrom, startedTo).stream()
-                .limit(safeRankingLimit)
+        stats.put("ranking", userExamRepository.rankUsersByResults(
+                        subjectId, examId, startedFrom, startedTo, PageRequest.of(0, safeRankingLimit)).stream()
                 .map(this::mapRanking)
                 .toList());
 

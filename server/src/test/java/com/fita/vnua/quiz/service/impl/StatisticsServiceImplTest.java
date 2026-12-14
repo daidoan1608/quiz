@@ -12,6 +12,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -63,17 +64,17 @@ class StatisticsServiceImplTest {
                 .thenReturn(new Object[]{new Object[]{2L, 2L, 33.0, 0L, 2L}});
         when(userExamRepository.countAttemptsByDay(any(LocalDateTime.class), isNull(), isNull(), isNull(), isNull()))
                 .thenReturn(List.<Object[]>of(new Object[]{"2026-07-25", 4L}));
-        when(userExamRepository.countAttemptsBySubject(isNull(), isNull(), isNull(), isNull()))
+        when(userExamRepository.countAttemptsBySubject(isNull(), isNull(), isNull(), isNull(), any(Pageable.class)))
                 .thenReturn(List.<Object[]>of(new Object[]{"Math", 4L}));
-        when(userExamRepository.findActiveUsersByAttemptCount(isNull(), isNull(), isNull(), isNull()))
+        when(userExamRepository.findActiveUsersByAttemptCount(isNull(), isNull(), isNull(), isNull(), any(Pageable.class)))
                 .thenReturn(List.<Object[]>of(new Object[]{userId, "alice", "Alice", 4L, lastAttemptAt}));
-        when(userExamRepository.scoreByExam(isNull(), isNull(), isNull(), isNull()))
+        when(userExamRepository.scoreByExam(isNull(), isNull(), isNull(), isNull(), any(Pageable.class)))
                 .thenReturn(List.<Object[]>of(new Object[]{11L, "Midterm", "Math", 2L, 2L, 33.0}));
-        when(userExamRepository.scoreBySubject(isNull(), isNull(), isNull(), isNull()))
+        when(userExamRepository.scoreBySubject(isNull(), isNull(), isNull(), isNull(), any(Pageable.class)))
                 .thenReturn(List.<Object[]>of(new Object[]{7L, "Math", 2L, 2L, 33.0}));
-        when(userExamRepository.rankUsersByResults(isNull(), isNull(), isNull(), isNull()))
+        when(userExamRepository.rankUsersByResults(isNull(), isNull(), isNull(), isNull(), any(Pageable.class)))
                 .thenReturn(List.<Object[]>of(new Object[]{userId, "alice", "Alice", 2L, 33.0, 66.0, lastAttemptAt}));
-        when(userAnswerRepository.findMostWrongQuestionsForDashboard(isNull(), isNull(), isNull(), isNull()))
+        when(userAnswerRepository.findMostWrongQuestionsForDashboard(isNull(), isNull(), isNull(), isNull(), any(Pageable.class)))
                 .thenReturn(List.<Object[]>of(new Object[]{101L, "2 + 2 = ?", "Math", 2L, 4L}));
 
         Map<String, Object> statistics = statisticsService.getStatistics(

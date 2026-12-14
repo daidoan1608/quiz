@@ -46,15 +46,24 @@ public class JwtTokenUtil {
     private final String REFRESH_TOKEN_COOKIE_NAME = "refreshToken";
     private final String REMEMBER_ME_COOKIE_NAME = "rememberMe";
 
+    private volatile Key cachedSigningKey;
+    private volatile String cachedSecret;
+
     private Key getSigningKey() {
         if (secret == null || secret.isBlank()) {
             throw new IllegalStateException("JWT secret must be configured");
+        }
+        if (cachedSigningKey != null && secret.equals(cachedSecret)) {
+            return cachedSigningKey;
         }
         byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
         if (keyBytes.length < 32) {
             throw new IllegalStateException("JWT secret must be at least 32 bytes for HS256");
         }
-        return Keys.hmacShaKeyFor(keyBytes);
+        Key key = Keys.hmacShaKeyFor(keyBytes);
+        cachedSigningKey = key;
+        cachedSecret = secret;
+        return key;
     }
 
     public String generateToken(Map<String, Object> claims, String subject) {
@@ -81,10 +90,9 @@ public class JwtTokenUtil {
                 .compact();
     }
 
-    public Boolean validateToken(String token, UserDetails userDetails) {
+    public Claims parseTokenClaims(String token) {
         try {
-            final String username = getUsernameFromToken(token);
-            return (username.equals(userDetails.getUsername()) && !isTokenExpired(token));
+            return getAllClaimsFromToken(token);
         } catch (ExpiredJwtException ex) {
             throw new CustomApiException("TOKEN_EXPIRED", "Token đã hết hạn", HttpStatus.UNAUTHORIZED);
         } catch (JwtException ex) {
@@ -92,6 +100,23 @@ public class JwtTokenUtil {
         } catch (IllegalArgumentException ex) {
             throw new CustomApiException("INVALID_TOKEN", "Token không được để trống", HttpStatus.BAD_REQUEST);
         }
+    }
+
+    public boolean validateClaims(Claims claims, UserDetails userDetails) {
+        if (claims == null || userDetails == null) {
+            return false;
+        }
+        String username = claims.getSubject();
+        Date expiration = claims.getExpiration();
+        return username != null
+                && username.equals(userDetails.getUsername())
+                && expiration != null
+                && !expiration.before(new Date());
+    }
+
+    public Boolean validateToken(String token, UserDetails userDetails) {
+        Claims claims = parseTokenClaims(token);
+        return validateClaims(claims, userDetails);
     }
 
     public String getUsernameFromToken(String token) {

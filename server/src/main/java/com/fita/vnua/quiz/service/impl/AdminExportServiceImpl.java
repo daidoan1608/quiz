@@ -114,7 +114,14 @@ public class AdminExportServiceImpl implements AdminExportService {
     }
 
     private String escape(String value) {
-        String escaped = value.replace("\"", "\"\"");
+        String safeValue = value;
+        if (!safeValue.isEmpty()) {
+            char first = safeValue.charAt(0);
+            if (first == '=' || first == '+' || first == '-' || first == '@' || first == '\t' || first == '\r') {
+                safeValue = "'" + safeValue;
+            }
+        }
+        String escaped = safeValue.replace("\"", "\"\"");
         return "\"" + escaped + "\"";
     }
 }

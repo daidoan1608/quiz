@@ -136,7 +136,6 @@ class UserExamServiceImplTest {
         when(questionRepository.findQuestionsByExamId(examId)).thenReturn(List.of());
         when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
         when(valueOperations.setIfAbsent(any(), any(), any())).thenReturn(true);
-        when(valueOperations.get(any())).thenReturn(null);
 
         userExamService.startOrResumeAttempt(request, authenticatedUserId);
 
@@ -196,9 +195,8 @@ class UserExamServiceImplTest {
 
         assertThat(attempts).hasSize(1);
         assertThat(attempts.get(0).getUserExamId()).isEqualTo(12L);
-        assertThat(emptyAttempt.getStatus()).isEqualTo("CANCELLED");
-        assertThat(movedWithoutAnswerAttempt.getStatus()).isEqualTo("CANCELLED");
-        verify(userExamRepository).saveAll(List.of(emptyAttempt, movedWithoutAnswerAttempt));
+        assertThat(emptyAttempt.getStatus()).isEqualTo("IN_PROGRESS");
+        assertThat(movedWithoutAnswerAttempt.getStatus()).isEqualTo("IN_PROGRESS");
         verify(userAnswerRepository).findUserAnswersByUserExamId(12L);
     }
 

@@ -28,7 +28,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -68,14 +71,15 @@ public class NotificationServiceImpl implements NotificationService {
                 .build();
 
         Notification savedNotification = notificationRepository.save(notification);
-        messagingTemplate.convertAndSend(
+        RealtimeNotificationPayload payload = RealtimeNotificationPayload.from(savedNotification);
+        runAfterCommit(() -> messagingTemplate.convertAndSend(
                 "/topic/notifications/global",
-                RealtimeNotificationPayload.from(savedNotification)
-        );
+                payload
+        ));
     }
 
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     @CacheEvict(value = "notificationUnreadCount", allEntries = true)
     public void sendSubjectNotification(Long subjectId, String subjectName, Long examId) {
         List<UUID> userIds = favoriteRepository.findUserIdsBySubjectId(subjectId);
@@ -299,7 +303,7 @@ public class NotificationServiceImpl implements NotificationService {
         notificationRepository.markAllPersonalAsRead(userId);
 
         List<Long> allGlobalIds = notificationRepository.findAllGlobalNotificationIds();
-        List<Long> alreadyReadIds = globalReadRepository.findAllReadNotificationIds(userId);
+        java.util.Set<Long> alreadyReadIds = new java.util.HashSet<>(globalReadRepository.findAllReadNotificationIds(userId));
         allGlobalIds.removeAll(alreadyReadIds);
 
         if (!allGlobalIds.isEmpty()) {
@@ -348,10 +352,25 @@ public class NotificationServiceImpl implements NotificationService {
         if (notification.getUserId() == null) {
             return;
         }
-        messagingTemplate.convertAndSendToUser(
-                notification.getUserId().toString(),
+        String targetUser = notification.getUserId().toString();
+        RealtimeNotificationPayload payload = RealtimeNotificationPayload.from(notification);
+        runAfterCommit(() -> messagingTemplate.convertAndSendToUser(
+                targetUser,
                 "/queue/notifications",
-                RealtimeNotificationPayload.from(notification)
-        );
+                payload
+        ));
+    }
+
+    private void runAfterCommit(Runnable action) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    action.run();
+                }
+            });
+            return;
+        }
+        action.run();
     }
 }

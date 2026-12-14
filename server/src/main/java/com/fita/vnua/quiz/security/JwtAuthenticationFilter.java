@@ -3,6 +3,7 @@ package com.fita.vnua.quiz.security;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fita.vnua.quiz.exception.CustomApiException;
 import com.fita.vnua.quiz.exception.ProblemDetailsFactory;
+import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -49,12 +50,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
 
             if (jwtToken != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                String username = jwtTokenUtil.getUsernameFromToken(jwtToken);
+                Claims claims = jwtTokenUtil.parseTokenClaims(jwtToken);
+                String username = claims.getSubject();
 
                 if (username != null) {
                     UserDetails userDetails = userDetailsService.loadUserByUsername(username);
 
-                    if (jwtTokenUtil.validateToken(jwtToken, userDetails)) {
+                    if (jwtTokenUtil.validateClaims(claims, userDetails)) {
                         UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                                 userDetails,
                                 null,

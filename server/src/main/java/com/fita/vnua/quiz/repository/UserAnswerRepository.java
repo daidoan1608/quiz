@@ -1,6 +1,7 @@
 package com.fita.vnua.quiz.repository;
 
 import com.fita.vnua.quiz.model.entity.UserAnswer;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -72,7 +73,8 @@ public interface UserAnswerRepository extends JpaRepository<UserAnswer, Long> {
             @Param("subjectId") Long subjectId,
             @Param("examId") Long examId,
             @Param("startedFrom") LocalDateTime startedFrom,
-            @Param("startedTo") LocalDateTime startedTo);
+            @Param("startedTo") LocalDateTime startedTo,
+            Pageable pageable);
 
     @Query("""
             SELECT DISTINCT ua FROM UserAnswer ua

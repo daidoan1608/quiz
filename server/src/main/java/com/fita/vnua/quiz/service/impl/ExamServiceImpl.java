@@ -18,8 +18,10 @@ import com.fita.vnua.quiz.service.UserExamService;
 import com.fita.vnua.quiz.service.mapper.ExamMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -48,6 +50,10 @@ public class ExamServiceImpl implements ExamService {
     private final ExamQuestionRepository examQuestionRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+
+    @Autowired(required = false)
+    @Lazy
+    private ExamService selfProxy;
     private final UserExamRepository userExamRepository;
     private final SoftDeleteService softDeleteService;
     private final UserExamService userExamService;
@@ -148,14 +154,15 @@ public class ExamServiceImpl implements ExamService {
     @Transactional(readOnly = true)
     public ExamDto getPublicExamById(Long examId, boolean includeCorrectAnswers, Long userExamId, UUID currentUserId,
             boolean currentUserAdminOrMod) {
+        ExamService target = selfProxy != null ? selfProxy : this;
         ExamDto exam;
         if (includeCorrectAnswers) {
             requireCorrectAnswerAccess(examId, userExamId, currentUserId, currentUserAdminOrMod);
             exam = userExamId == null
-                    ? getExamById(examId)
+                    ? target.getExamById(examId)
                     : getExamByIdForSubmittedAttempt(examId, userExamId, currentUserId);
         } else {
-            exam = getExamById(examId);
+            exam = target.getExamById(examId);
             stripCorrectAnswers(exam);
         }
         return exam;

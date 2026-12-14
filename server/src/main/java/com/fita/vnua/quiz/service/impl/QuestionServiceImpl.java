@@ -22,8 +22,10 @@ import com.fita.vnua.quiz.service.QuestionService;
 import com.fita.vnua.quiz.service.SoftDeleteService;
 import com.fita.vnua.quiz.service.mapper.QuestionMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -63,6 +65,10 @@ public class QuestionServiceImpl implements QuestionService {
     private final QuestionDetailLoader questionDetailLoader;
     private final QuestionPracticeService questionPracticeService;
 
+    @Autowired(required = false)
+    @Lazy
+    private QuestionService selfProxy;
+
     @Override
     public Optional<QuestionDto> getQuestionById(Long questionId) {
         return questionRepository.findByQuestionIdAndDeletedFalse(questionId)
@@ -88,8 +94,9 @@ public class QuestionServiceImpl implements QuestionService {
     @Override
     @Transactional(readOnly = true)
     public List<QuestionDto> getPracticeQuestionsByChapter(Long chapterId, Integer limit, String difficulty, String mode, UUID userId, boolean includeCorrectAnswers) {
+        QuestionService target = selfProxy != null ? selfProxy : this;
         return applyCorrectAnswerVisibility(
-                getPracticeQuestionsByChapter(chapterId, limit, difficulty, mode, userId),
+                target.getPracticeQuestionsByChapter(chapterId, limit, difficulty, mode, userId),
                 includeCorrectAnswers
         );
     }
