@@ -31,25 +31,32 @@ export const HomeView = ({
         t={t}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-10">
-        <div className="lg:col-span-2 flex flex-col gap-10">
-          <SubjectsSection
-            subjects={displayedSubjects}
-            t={t}
-            onSelectSubject={handleSelectSubject}
-          />
-          {isLoggedIn && (
+      {isLoggedIn ? (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-10">
+          <div className="lg:col-span-2 flex flex-col gap-10">
+            <SubjectsSection
+              subjects={displayedSubjects}
+              t={t}
+              onSelectSubject={handleSelectSubject}
+            />
             <LearningPathSection learningStats={learningStats} />
-          )}
-        </div>
+          </div>
 
-        <InProgressSidebar
-          attempts={displayedAttempts}
-          isLoggedIn={isLoggedIn}
+          <InProgressSidebar
+            attempts={displayedAttempts}
+            isLoggedIn={isLoggedIn}
+            t={t}
+            onContinueAttempt={handleContinueAttempt}
+          />
+        </div>
+      ) : (
+        <SubjectsSection
+          gridClassName="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4"
+          subjects={displayedSubjects}
           t={t}
-          onContinueAttempt={handleContinueAttempt}
+          onSelectSubject={handleSelectSubject}
         />
-      </div>
+      )}
 
       <TeamSection t={t} />
     </PageContainer>

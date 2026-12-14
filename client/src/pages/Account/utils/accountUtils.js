@@ -9,6 +9,7 @@ export const normalizeExams = (examData = []) => {
       examId: exam.examId || exam.id || exam.userExamDto?.examId,
       score: exam.userExamDto?.score || 0,
       startTime: exam.userExamDto?.startTime,
+      subjectId: exam.subjectId || exam.userExamDto?.subjectId || null,
       subjectName: exam.subjectName || "Chưa xác định",
       title: exam.title || "Bài thi không tên",
     }));
@@ -34,7 +35,16 @@ export const buildLearningStats = (exams = []) => {
 
   const bySubject = Object.values(submitted.reduce((groups, exam) => {
     const subjectName = exam.subjectName || "Chưa xác định";
-    const current = groups[subjectName] || { subjectName, attempts: 0, totalScore: 0, scores: [] };
+    const current = groups[subjectName] || {
+      subjectId: exam.subjectId || null,
+      subjectName,
+      attempts: 0,
+      totalScore: 0,
+      scores: [],
+    };
+    if (!current.subjectId && exam.subjectId) {
+      current.subjectId = exam.subjectId;
+    }
     current.attempts += 1;
     current.totalScore += Number(exam.score || 0);
     current.scores.push(Number(exam.score || 0));

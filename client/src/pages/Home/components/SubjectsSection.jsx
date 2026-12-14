@@ -1,6 +1,11 @@
 import { SubjectSummaryCard } from 'components/common/SubjectSummaryCard';
 
-export default function SubjectsSection({ subjects, t, onSelectSubject }) {
+export default function SubjectsSection({
+  gridClassName = 'grid grid-cols-1 gap-6 sm:grid-cols-2',
+  subjects,
+  t,
+  onSelectSubject,
+}) {
   return (
     <section>
       <div className="flex items-center justify-between px-2 pb-5 pt-2">
@@ -9,7 +14,7 @@ export default function SubjectsSection({ subjects, t, onSelectSubject }) {
         </h2>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+      <div className={gridClassName}>
         {subjects.length > 0 ? (
           subjects.map((subject, index) => (
             <SubjectCard

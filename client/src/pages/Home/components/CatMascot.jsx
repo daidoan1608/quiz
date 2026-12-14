@@ -1,13 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
 
-const getTimeGreeting = () => {
-  const hour = new Date().getHours();
-  if (hour >= 5 && hour < 12) return 'Chào buổi sáng';
-  if (hour >= 12 && hour < 18) return 'Chào buổi chiều';
-  if (hour >= 18 && hour < 22) return 'Chào buổi tối';
-  return 'Khuya rồi đấy';
-};
-
 const getShortName = (fullName = '') => {
   const trimmed = fullName.trim();
   if (!trimmed) return '';
@@ -15,26 +7,24 @@ const getShortName = (fullName = '') => {
   return parts[parts.length - 1];
 };
 
-const buildContextualTips = ({
+const buildNaturalMessages = ({
   attempts = [],
   fullName = '',
   isLoggedIn = false,
   learningStats,
   subjects = [],
 }) => {
-  const tips = [];
-  const greeting = getTimeGreeting();
-  const shortName = getShortName(fullName);
-  const namePrefix = shortName ? `${greeting}, ${shortName}! ` : `${greeting}! `;
+  const messages = [];
+  const name = getShortName(fullName);
+  const callName = name ? `${name} ơi` : 'Bạn ơi';
   const hour = new Date().getHours();
 
   const latestAttempt = attempts[0];
   if (isLoggedIn && latestAttempt) {
     const examTitle = latestAttempt.title || latestAttempt.examTitle || 'bài thi';
-    tips.push({
-      tag: 'Đang làm dở',
-      text: `${namePrefix}Bạn còn "${examTitle}" đang làm dở kìa, vào hoàn thành nốt kẻo quên nhé.`,
-      actionLabel: 'Tiếp tục ngay',
+    messages.push({
+      text: `${callName}, bài "${examTitle}" vẫn đang chờ bạn làm nốt kìa. Quay lại hoàn thành luôn cho nóng nhé!`,
+      actionLabel: 'Làm tiếp bài này',
       actionType: 'continueAttempt',
       payload: latestAttempt,
     });
@@ -46,67 +36,68 @@ const buildContextualTips = ({
     const matchedSubject = subjects.find(
       (s) => s.name?.toLowerCase() === weakSubject.subjectName?.toLowerCase()
     );
-    tips.push({
-      tag: 'Gợi ý ôn tập',
-      text: `Môn ${weakSubject.subjectName} đang trung bình ${avg} điểm. Ôn nhanh 10 câu để kéo điểm lên nào!`,
-      actionLabel: matchedSubject ? 'Ôn môn này' : 'Chọn môn học',
-      actionType: matchedSubject ? 'selectSubject' : 'start',
-      payload: matchedSubject?.subjectId,
+    const subjectId = weakSubject.subjectId || matchedSubject?.subjectId;
+    messages.push({
+      text: `Mình thấy ${weakSubject.subjectName} đang khoảng ${avg} điểm. Làm nhanh 10 câu để gỡ lại điểm môn này không?`,
+      actionLabel: `Ôn ${weakSubject.subjectName}`,
+      actionType: subjectId ? 'selectSubject' : 'start',
+      payload: subjectId,
     });
   }
 
   if (isLoggedIn && (learningStats?.streak || 0) >= 2) {
-    tips.push({
-      tag: `Chuỗi ${learningStats.streak} ngày`,
-      text: `Giữ phong độ rất tốt! Bạn đã học liên tiếp ${learningStats.streak} ngày, làm thêm 1 bài ngắn để nối dài streak nhé.`,
-      actionLabel: 'Luyện ngay',
+    messages.push({
+      text: `Xịn quá ${name || 'bạn'} ơi, giữ được chuỗi ${learningStats.streak} ngày học liền rồi! Hôm nay làm thêm 1 bài ngắn cho khỏi đứt mạch nhé.`,
+      actionLabel: 'Luyện nhanh 1 bài',
       actionType: 'start',
     });
   }
 
   if (hour >= 23 || hour < 5) {
-    tips.push({
-      tag: 'Nhắc nhẹ',
-      text: `${namePrefix}Ôn thêm vài câu nữa rồi nghỉ ngơi sớm để não kịp ghi nhớ kiến thức nhé.`,
+    messages.push({
+      text: `${callName}, khuya rồi đó. Ôn nốt vài câu rồi đi ngủ sớm, mai đầu óc tỉnh táo nhớ bài lâu hơn nhiều.`,
+    });
+  } else if (hour >= 5 && hour < 11) {
+    messages.push({
+      text: `Chào buổi sáng${name ? ` ${name}` : ''}! Làm nhẹ 10 câu khởi động đầu ngày cho tỉnh táo nào.`,
+      actionLabel: !latestAttempt ? 'Bắt đầu ngay' : undefined,
+      actionType: !latestAttempt ? 'start' : undefined,
     });
   }
 
   if (!isLoggedIn) {
-    const featuredSubject = subjects[0];
-    tips.push({
-      tag: 'Bắt đầu nhanh',
-      text: `${greeting}! Chọn một môn học để thi thử ngay, hoặc đăng nhập để mình theo dõi lộ trình ôn tập cho bạn.`,
-      actionLabel: featuredSubject ? `Thử ${featuredSubject.name}` : 'Khám phá môn học',
-      actionType: featuredSubject ? 'selectSubject' : 'start',
-      payload: featuredSubject?.subjectId,
+    const featured = subjects[0];
+    messages.push({
+      text: featured
+        ? `Chưa biết bắt đầu từ đâu à? Thử mở ${featured.name} làm vài câu khởi động xem sao!`
+        : 'Chào bạn mới! Chọn một môn bên dưới để thử sức với bộ câu hỏi ôn thi VNUA nhé.',
+      actionLabel: featured ? `Thử ${featured.name}` : 'Xem các môn học',
+      actionType: featured ? 'selectSubject' : 'start',
+      payload: featured?.subjectId,
     });
   } else if ((learningStats?.totalAttempts || 0) === 0 && !latestAttempt) {
-    const featuredSubject = subjects[0];
-    tips.push({
-      tag: 'Khởi động',
-      text: `${namePrefix}Hôm nay mình khởi động bằng 10 câu trắc nghiệm làm nóng tinh thần nhé?`,
-      actionLabel: featuredSubject ? `Học ${featuredSubject.name}` : 'Chọn môn học',
-      actionType: featuredSubject ? 'selectSubject' : 'start',
-      payload: featuredSubject?.subjectId,
+    const featured = subjects[0];
+    messages.push({
+      text: `${callName}, hôm nay mình thử sức với ${featured ? featured.name : 'một môn bất kỳ'} trước nhé? Làm xong mình sẽ tổng hợp điểm yếu cho bạn.`,
+      actionLabel: featured ? `Mở ${featured.name}` : 'Chọn môn học',
+      actionType: featured ? 'selectSubject' : 'start',
+      payload: featured?.subjectId,
     });
   }
 
-  tips.push(
+  messages.push(
     {
-      tag: 'Mẹo học',
-      text: 'Gặp câu làm sai, bấm "Giải thích bằng AI" ngay để nắm từ khóa cốt lõi và tránh bẫy lần sau.',
+      text: 'Gặp câu nào phân vân cứ bấm "Giải thích bằng AI", đọc đúng 3 ý là nhớ luôn từ khóa.',
     },
     {
-      tag: 'Mẹo thi',
-      text: 'Ôn theo từng chương nhỏ 10–15 câu mỗi ngày hiệu quả hơn học dồn trước ngày thi rất nhiều.',
+      text: 'Học mỗi ngày 15 phút đều đặn đỡ áp lực hơn cày đêm sát ngày thi nhiều lắm đó.',
     },
     {
-      tag: 'Động viên',
-      text: 'Đừng so sánh với người khác, chỉ cần hôm nay làm chắc hơn hôm qua một chút là đủ!',
+      text: 'Mỏi mắt thì đứng dậy uống ngụm nước rồi quay lại chiến tiếp nhé!',
     }
   );
 
-  return tips;
+  return messages;
 };
 
 export default function CatMascot({
@@ -120,9 +111,9 @@ export default function CatMascot({
   subjects = [],
   t,
 }) {
-  const tips = useMemo(
+  const messages = useMemo(
     () =>
-      buildContextualTips({
+      buildNaturalMessages({
         attempts,
         fullName,
         isLoggedIn,
@@ -132,95 +123,86 @@ export default function CatMascot({
     [attempts, fullName, isLoggedIn, learningStats, subjects]
   );
 
-  const [tipIndex, setTipIndex] = useState(0);
+  const [index, setIndex] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
 
-  const currentTip = tips[tipIndex % tips.length] || tips[0];
+  const current = messages[index % messages.length] || messages[0];
 
-  const pokeCat = useCallback(() => {
+  const nextMessage = useCallback(() => {
     setIsAnimating(true);
-    setTipIndex((prev) => (prev + 1) % tips.length);
-    window.setTimeout(() => setIsAnimating(false), 260);
-  }, [tips.length]);
+    setIndex((prev) => (prev + 1) % messages.length);
+    window.setTimeout(() => setIsAnimating(false), 240);
+  }, [messages.length]);
 
   const handleActionClick = (event) => {
     event.stopPropagation();
-    if (!currentTip?.actionType) return;
-    if (currentTip.actionType === 'continueAttempt' && currentTip.payload) {
-      onContinueAttempt?.(currentTip.payload);
-    } else if (currentTip.actionType === 'selectSubject' && currentTip.payload) {
-      onSelectSubject?.(currentTip.payload);
+    if (!current?.actionType) return;
+    if (current.actionType === 'continueAttempt' && current.payload) {
+      onContinueAttempt?.(current.payload);
+    } else if (current.actionType === 'selectSubject' && current.payload) {
+      onSelectSubject?.(current.payload);
     } else {
       onStart?.();
     }
   };
 
   return (
-    <div
-      onClick={pokeCat}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          pokeCat();
-        }
-      }}
-      className="group relative flex w-full cursor-pointer flex-col gap-4 rounded-2xl border border-[var(--aura-border)]/80 bg-[var(--aura-canvas)] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 dark:bg-gray-800/70"
-    >
-      <div className="flex items-center gap-3.5">
-        <div className={`relative shrink-0 ${isAnimating ? 'aura-tap-pop' : ''}`}>
-          <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border border-orange-200 bg-orange-50 dark:border-orange-500/30 dark:bg-orange-100">
-            <picture>
-              <source srcSet="/images/cat_mascot.webp" type="image/webp" />
-              <img
-                src="/images/cat_mascot.gif"
-                alt="Cat Mascot"
-                width={52}
-                height={52}
-                className="h-12 w-12 object-cover mix-blend-multiply"
-                decoding="async"
-                loading="lazy"
-              />
-            </picture>
-          </div>
-          <span className="absolute bottom-0 right-0 block h-3.5 w-3.5 rounded-full border-2 border-white bg-emerald-500 dark:border-gray-800" />
+    <div className="flex w-full items-start gap-3.5 rounded-2xl border border-[var(--aura-border)]/75 bg-[var(--aura-canvas)] p-4 sm:p-5 dark:bg-gray-800/60">
+      <button
+        type="button"
+        onClick={nextMessage}
+        title="Chọc mèo đổi câu"
+        className={`relative shrink-0 rounded-full focus:outline-none ${
+          isAnimating ? 'aura-tap-pop' : ''
+        }`}
+      >
+        <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border border-orange-200/90 bg-orange-50 transition-transform duration-200 hover:scale-105 dark:border-orange-500/30 dark:bg-orange-100">
+          <picture>
+            <source srcSet="/images/cat_mascot.webp" type="image/webp" />
+            <img
+              src="/images/cat_mascot.gif"
+              alt="Cat Mascot"
+              width={52}
+              height={52}
+              className="h-12 w-12 object-cover mix-blend-multiply"
+              decoding="async"
+              loading="lazy"
+            />
+          </picture>
+        </div>
+        <span className="absolute bottom-0 right-0 block h-3 w-3 rounded-full border-2 border-white bg-emerald-500 dark:border-gray-800" />
+      </button>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-bold text-gray-900 dark:text-white">
+            {t?.('home.hero.mascotName') || 'Mèo Trợ Lý'}
+          </span>
+          <button
+            type="button"
+            onClick={nextMessage}
+            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-gray-400 transition-colors hover:bg-gray-200/60 hover:text-gray-700 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+            title="Xem lời nhắn khác"
+          >
+            <span className="material-symbols-outlined text-sm">refresh</span>
+          </button>
         </div>
 
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="truncate text-sm font-bold text-gray-900 dark:text-white">
-              {t?.('home.hero.mascotName') || 'Mèo Trợ Lý'}
-            </h3>
-            <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
-              {currentTip.tag}
-            </span>
-          </div>
-          <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-            Nhấn để xem gợi ý khác ({(tipIndex % tips.length) + 1}/{tips.length})
-          </p>
-        </div>
-      </div>
+        <p className="mt-1.5 text-sm leading-relaxed text-gray-700 dark:text-gray-200">
+          {current.text}
+        </p>
 
-      <p className="text-sm leading-relaxed text-gray-700 dark:text-gray-200">
-        “{currentTip.text}”
-      </p>
-
-      {currentTip.actionLabel && (
-        <div className="flex items-center justify-between border-t border-[var(--aura-border)]/60 pt-3">
+        {current.actionLabel && (
           <button
             type="button"
             onClick={handleActionClick}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/15 dark:bg-primary/15 dark:text-blue-300 dark:hover:bg-primary/25"
           >
-            <span>{currentTip.actionLabel}</span>
+            <span>{current.actionLabel}</span>
             <span className="material-symbols-outlined text-sm">arrow_forward</span>
           </button>
-          <span className="text-[11px] text-gray-400 dark:text-gray-500">
-            Gợi ý theo tiến độ
-          </span>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
