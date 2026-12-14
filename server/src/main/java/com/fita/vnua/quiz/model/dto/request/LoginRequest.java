@@ -10,4 +10,5 @@ public class LoginRequest {
     private String username;
     @NotBlank(message = "Mật khẩu không được để trống")
     private String password;
+    private Boolean rememberMe;
 }

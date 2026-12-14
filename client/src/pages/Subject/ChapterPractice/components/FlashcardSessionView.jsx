@@ -11,6 +11,7 @@ import MarkedQuestionButton from './MarkedQuestionButton';
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 const isTypingTarget = (target) => {
+  if (document.querySelector('[role="dialog"]')) return true;
   if (!target || !(target instanceof HTMLElement)) return false;
   return (
     ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) ||
@@ -153,6 +154,12 @@ export const FlashcardSessionView = ({
       } else if (event.key === 'h' || event.key === 'H') {
         event.preventDefault();
         setShowOptionsHint((prev) => !prev);
+      } else if (
+        (event.key === 'f' || event.key === 'F' || event.key === 'm' || event.key === 'M') &&
+        onToggleMarkedQuestion
+      ) {
+        event.preventDefault();
+        onToggleMarkedQuestion(currentQuestion);
       } else if (event.key === 'ArrowRight') {
         event.preventDefault();
         setQueue((prev) => (prev.length > 1 ? [...prev.slice(1), prev[0]] : prev));
@@ -174,6 +181,7 @@ export const FlashcardSessionView = ({
     handleMarkForgotten,
     handleMarkRemembered,
     isFlipped,
+    onToggleMarkedQuestion,
   ]);
 
   const totalCount = questions.length;
@@ -327,12 +335,6 @@ export const FlashcardSessionView = ({
           onClick={handleFlip}
           role="button"
           tabIndex={0}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.code === 'Space') {
-              event.preventDefault();
-              handleFlip();
-            }
-          }}
           className="flex flex-1 cursor-pointer flex-col justify-center py-2 focus:outline-none"
         >
           {!isFlipped ? (
@@ -456,7 +458,7 @@ export const FlashcardSessionView = ({
         )}
 
         <p className="hidden text-xs text-gray-400 dark:text-gray-500 sm:block">
-          Phím tắt: Space (lật) • 1 (chưa nhớ) • 2 (đã thuộc) • H (gợi ý A–D) • ←/→ (đổi thẻ)
+          Phím tắt: Space (lật) • 1 (chưa nhớ) • 2 (đã thuộc) • H (gợi ý A–D) • F (đánh dấu) • ←/→ (đổi thẻ)
         </p>
       </div>
     </div>

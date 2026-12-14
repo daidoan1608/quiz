@@ -83,7 +83,15 @@ export const useStartPracticeSession = ({
         subjectId,
       });
 
-      replaceMarkedQuestions([...markedIds]);
+      if (isSubjectPractice) {
+        const mergedMarkedIds = new Set([...loadFallbackMarkedQuestions()]);
+        loadMarkedQuestionsByChapter(subjectChapters).forEach((chapterMarkedSet) => {
+          chapterMarkedSet.forEach((id) => mergedMarkedIds.add(id));
+        });
+        replaceMarkedQuestions([...mergedMarkedIds]);
+      } else {
+        replaceMarkedQuestions([...markedIds]);
+      }
       setQuestions(data);
       setSelectedAnswers({});
       setConfirmedAnswers({});

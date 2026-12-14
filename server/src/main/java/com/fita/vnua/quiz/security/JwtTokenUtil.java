@@ -44,6 +44,7 @@ public class JwtTokenUtil {
 
     private final String ACCESS_TOKEN_COOKIE_NAME = "accessToken";
     private final String REFRESH_TOKEN_COOKIE_NAME = "refreshToken";
+    private final String REMEMBER_ME_COOKIE_NAME = "rememberMe";
 
     private Key getSigningKey() {
         if (secret == null || secret.isBlank()) {
@@ -131,12 +132,19 @@ public class JwtTokenUtil {
      * Tạo HttpOnly Cookie chứa Access Token
      */
     public ResponseCookie generateAccessJwtCookie(String token) {
+        return generateAccessJwtCookie(token, true);
+    }
+
+    public ResponseCookie generateAccessJwtCookie(String token, boolean persistent) {
         ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(ACCESS_TOKEN_COOKIE_NAME, token)
                 .path("/")
-                .maxAge(accessTokenExpiration / 1000)
                 .httpOnly(true)
-                .secure(cookieSecure)       // <--- SỬA: Dùng biến cookieSecure
-                .sameSite(cookieSameSite);  // <--- SỬA: Dùng biến cookieSameSite
+                .secure(cookieSecure)
+                .sameSite(cookieSameSite);
+
+        if (persistent) {
+            builder.maxAge(accessTokenExpiration / 1000);
+        }
 
         // Logic Domain: Chỉ set nếu config có giá trị (Prod)
         if (cookieDomain != null && !cookieDomain.isEmpty()) {
@@ -150,7 +158,35 @@ public class JwtTokenUtil {
      * Tạo HttpOnly Cookie chứa Refresh Token
      */
     public ResponseCookie generateRefreshJwtCookie(String refreshToken) {
+        return generateRefreshJwtCookie(refreshToken, true);
+    }
+
+    public ResponseCookie generateRefreshJwtCookie(String refreshToken, boolean persistent) {
         ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(REFRESH_TOKEN_COOKIE_NAME, refreshToken)
+                .path(getEffectiveRefreshCookiePath())
+                .httpOnly(true)
+                .secure(cookieSecure)
+                .sameSite(cookieSameSite);
+
+        if (persistent) {
+            builder.maxAge(refreshTokenExpiration / 1000);
+        }
+
+        if (cookieDomain != null && !cookieDomain.isEmpty()) {
+            builder.domain(cookieDomain);
+        }
+
+        return builder.build();
+    }
+
+    /**
+     * Tạo HttpOnly Cookie đánh dấu phiên có bật "Ghi nhớ đăng nhập" để giữ nguyên chế độ khi refresh token
+     */
+    public ResponseCookie generateRememberMeCookie(boolean rememberMe) {
+        if (!rememberMe) {
+            return getCleanRememberMeCookie();
+        }
+        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(REMEMBER_ME_COOKIE_NAME, "1")
                 .path(getEffectiveRefreshCookiePath())
                 .maxAge(refreshTokenExpiration / 1000)
                 .httpOnly(true)
@@ -220,6 +256,21 @@ public class JwtTokenUtil {
     public ResponseCookie getCleanLegacyRefreshJwtCookie() {
         ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(REFRESH_TOKEN_COOKIE_NAME, "")
                 .path("/")
+                .maxAge(0)
+                .httpOnly(true)
+                .secure(cookieSecure)
+                .sameSite(cookieSameSite);
+
+        if (cookieDomain != null && !cookieDomain.isEmpty()) {
+            builder.domain(cookieDomain);
+        }
+
+        return builder.build();
+    }
+
+    public ResponseCookie getCleanRememberMeCookie() {
+        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(REMEMBER_ME_COOKIE_NAME, "")
+                .path(getEffectiveRefreshCookiePath())
                 .maxAge(0)
                 .httpOnly(true)
                 .secure(cookieSecure)

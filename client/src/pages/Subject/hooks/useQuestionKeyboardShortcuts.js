@@ -1,6 +1,9 @@
 import { useEffect } from 'react';
 
 const isInteractiveElement = (target) => {
+  if (document.querySelector('[role="dialog"]')) {
+    return true;
+  }
   if (!target || !(target instanceof HTMLElement)) return false;
   const tagName = target.tagName;
   if (tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT') {

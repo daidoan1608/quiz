@@ -34,9 +34,11 @@ export const useMarkedQuestions = ({ chapterId, userId }) => {
     const targetChapterId =
       typeof question === "object" ? question?.chapterId || chapterId : chapterId;
     const numericQuestionId = Number(questionId);
-    if (!numericQuestionId || !targetChapterId) return;
-    const targetStorageKey = createMarkedStorageKey(userId, targetChapterId);
+    if (!numericQuestionId) return;
     const fallbackStorageKey = createMarkedStorageKey(userId, null);
+    const targetStorageKey = targetChapterId
+      ? createMarkedStorageKey(userId, targetChapterId)
+      : fallbackStorageKey;
     const currentMarked = readMarkedIds(targetStorageKey);
     const fallbackMarked = readMarkedIds(fallbackStorageKey);
     const isMarked = currentMarked.has(numericQuestionId) || fallbackMarked.has(numericQuestionId);
@@ -47,11 +49,16 @@ export const useMarkedQuestions = ({ chapterId, userId }) => {
       nextMarked.delete(numericQuestionId);
     } else {
       currentMarked.add(numericQuestionId);
+      if (!targetChapterId) {
+        fallbackMarked.add(numericQuestionId);
+      }
       nextMarked.add(numericQuestionId);
     }
     setMarkedQuestions(nextMarked);
     setStorageItem(targetStorageKey, JSON.stringify([...currentMarked]));
-    setStorageItem(fallbackStorageKey, JSON.stringify([...fallbackMarked]));
+    if (targetStorageKey !== fallbackStorageKey) {
+      setStorageItem(fallbackStorageKey, JSON.stringify([...fallbackMarked]));
+    }
   };
 
   return {

@@ -51,17 +51,17 @@ export const LoginView = ({
         type="password"
       />
 
-      <Form.Item name="remember" valuePropName="checked" className="mb-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <Form.Item name="remember" valuePropName="checked" noStyle>
           <Checkbox className="auth-checkbox whitespace-nowrap">Ghi nhớ đăng nhập</Checkbox>
-          <Link
-            to="/forgot"
-            className="auth-link whitespace-nowrap text-sm font-medium hover:underline"
-          >
-            Quên mật khẩu?
-          </Link>
-        </div>
-      </Form.Item>
+        </Form.Item>
+        <Link
+          to="/forgot"
+          className="auth-link whitespace-nowrap text-sm font-medium hover:underline"
+        >
+          Quên mật khẩu?
+        </Link>
+      </div>
 
       <Form.Item>
         <AuthSubmitButton loading={loading}>Đăng nhập</AuthSubmitButton>

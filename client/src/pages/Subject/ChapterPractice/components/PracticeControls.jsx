@@ -81,7 +81,10 @@ export const PracticeControls = ({
       badgeText={isSubjectPractice ? 'Ôn tập thông minh' : 'Ôn tập theo chương'}
       description={description}
       progress={{
-        isVisible: hasRequested && questionCount > 0,
+        isVisible:
+          hasRequested &&
+          questionCount > 0 &&
+          !(isSubjectPractice && practiceStyle === 'flashcard'),
         label: texts.progress || 'Tiến độ',
         percent: progressPercent,
         value: `${answeredCount}/${questionCount}`,

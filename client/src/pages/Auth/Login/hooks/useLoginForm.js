@@ -29,9 +29,11 @@ export const useLoginForm = (form) => {
   const handleSubmit = async (values) => {
     setLoading(true);
     try {
+      const rememberMe = Boolean(values.remember);
       const userData = await authApi.loginData({
         username: values.username,
         password: values.password,
+        rememberMe,
       });
 
       const { userId, role, fullName, avatarUrl, authProvider, hasPassword } = userData || {};
@@ -50,14 +52,10 @@ export const useLoginForm = (form) => {
       } catch (avatarError) {
         avatar = avatarUrl || '';
       }
-      if (values.remember) {
-        setStorageItem(storageKeys.savedUsername, values.username);
-        setStorageItem(storageKeys.fullName, fullName);
-        setStorageItem(storageKeys.avatarUrl, avatar);
+      if (rememberMe) {
+        setStorageItem(storageKeys.savedUsername, values.username?.trim() || '');
       } else {
         removeStorageItem(storageKeys.savedUsername);
-        removeStorageItem(storageKeys.fullName);
-        removeStorageItem(storageKeys.avatarUrl);
       }
 
       const loggedIn = login({

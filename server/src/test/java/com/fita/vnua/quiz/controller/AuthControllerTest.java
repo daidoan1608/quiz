@@ -87,34 +87,59 @@ class AuthControllerTest {
         com.fita.vnua.quiz.model.dto.result.RefreshTokenResult refreshResult =
                 new com.fita.vnua.quiz.model.dto.result.RefreshTokenResult("new-access-token", newTokenId.toString());
 
-        when(authService.refreshTokens(oldTokenId)).thenReturn(refreshResult);
-        when(jwtTokenUtil.generateAccessJwtCookie("new-access-token"))
+        when(authService.refreshTokens(oldTokenId, true)).thenReturn(refreshResult);
+        when(jwtTokenUtil.generateAccessJwtCookie("new-access-token", true))
+                .thenReturn(org.springframework.http.ResponseCookie.from("accessToken", "new-access-token").path("/").maxAge(900).build());
+        when(jwtTokenUtil.generateRefreshJwtCookie(newTokenId.toString(), true))
+                .thenReturn(org.springframework.http.ResponseCookie.from("refreshToken", newTokenId.toString()).path("/api/v1/auth").maxAge(604800).build());
+        when(jwtTokenUtil.getCleanLegacyRefreshJwtCookie())
+                .thenReturn(org.springframework.http.ResponseCookie.from("refreshToken", "").path("/").maxAge(0).build());
+        when(jwtTokenUtil.generateRememberMeCookie(true))
+                .thenReturn(org.springframework.http.ResponseCookie.from("rememberMe", "1").path("/api/v1/auth").maxAge(604800).build());
+
+        ResponseEntity<ApiResponse<Object>> response = authController.refreshAccessToken(oldTokenId.toString(), "1");
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getHeaders().get(org.springframework.http.HttpHeaders.SET_COOKIE)).hasSize(4);
+    }
+
+    @Test
+    void refreshAccessTokenWithoutRememberCookiePreservesSessionMode() {
+        UUID oldTokenId = UUID.randomUUID();
+        UUID newTokenId = UUID.randomUUID();
+        com.fita.vnua.quiz.model.dto.result.RefreshTokenResult refreshResult =
+                new com.fita.vnua.quiz.model.dto.result.RefreshTokenResult("new-access-token", newTokenId.toString());
+
+        when(authService.refreshTokens(oldTokenId, false)).thenReturn(refreshResult);
+        when(jwtTokenUtil.generateAccessJwtCookie("new-access-token", false))
                 .thenReturn(org.springframework.http.ResponseCookie.from("accessToken", "new-access-token").path("/").build());
-        when(jwtTokenUtil.generateRefreshJwtCookie(newTokenId.toString()))
+        when(jwtTokenUtil.generateRefreshJwtCookie(newTokenId.toString(), false))
                 .thenReturn(org.springframework.http.ResponseCookie.from("refreshToken", newTokenId.toString()).path("/api/v1/auth").build());
         when(jwtTokenUtil.getCleanLegacyRefreshJwtCookie())
                 .thenReturn(org.springframework.http.ResponseCookie.from("refreshToken", "").path("/").maxAge(0).build());
+        when(jwtTokenUtil.generateRememberMeCookie(false))
+                .thenReturn(org.springframework.http.ResponseCookie.from("rememberMe", "").path("/api/v1/auth").maxAge(0).build());
 
-        ResponseEntity<ApiResponse<Object>> response = authController.refreshAccessToken(oldTokenId.toString());
+        ResponseEntity<ApiResponse<Object>> response = authController.refreshAccessToken(oldTokenId.toString(), null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().get(org.springframework.http.HttpHeaders.SET_COOKIE)).hasSize(3);
+        assertThat(response.getHeaders().get(org.springframework.http.HttpHeaders.SET_COOKIE)).hasSize(4);
     }
 
     @Test
     void refreshAccessTokenRejectsMissingOrBlankCookie() {
-        assertThatThrownBy(() -> authController.refreshAccessToken(null))
+        assertThatThrownBy(() -> authController.refreshAccessToken(null, null))
                 .isInstanceOf(CustomApiException.class)
                 .hasMessage("Phiên đăng nhập không hợp lệ hoặc đã hết hạn");
 
-        assertThatThrownBy(() -> authController.refreshAccessToken("   "))
+        assertThatThrownBy(() -> authController.refreshAccessToken("   ", null))
                 .isInstanceOf(CustomApiException.class)
                 .hasMessage("Phiên đăng nhập không hợp lệ hoặc đã hết hạn");
     }
 
     @Test
     void refreshAccessTokenRejectsMalformedToken() {
-        assertThatThrownBy(() -> authController.refreshAccessToken("invalid-uuid-string"))
+        assertThatThrownBy(() -> authController.refreshAccessToken("invalid-uuid-string", null))
                 .isInstanceOf(CustomApiException.class)
                 .hasMessage("Phiên đăng nhập không hợp lệ hoặc đã hết hạn");
     }
@@ -128,11 +153,13 @@ class AuthControllerTest {
                 .thenReturn(org.springframework.http.ResponseCookie.from("refreshToken", "").path("/api/v1/auth").maxAge(0).build());
         when(jwtTokenUtil.getCleanLegacyRefreshJwtCookie())
                 .thenReturn(org.springframework.http.ResponseCookie.from("refreshToken", "").path("/").maxAge(0).build());
+        when(jwtTokenUtil.getCleanRememberMeCookie())
+                .thenReturn(org.springframework.http.ResponseCookie.from("rememberMe", "").path("/api/v1/auth").maxAge(0).build());
 
         ResponseEntity<ApiResponse<Object>> response = authController.logout(tokenId.toString());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         org.mockito.Mockito.verify(authService).revokeRefreshToken(tokenId);
-        assertThat(response.getHeaders().get(org.springframework.http.HttpHeaders.SET_COOKIE)).hasSize(3);
+        assertThat(response.getHeaders().get(org.springframework.http.HttpHeaders.SET_COOKIE)).hasSize(4);
     }
 }

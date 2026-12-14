@@ -63,7 +63,8 @@ public class AuthController {
                     userDetails instanceof User user ? user : null,
                     "Đăng nhập thành công"
             );
-            return buildAuthenticatedResponse("Đăng nhập thành công", userDetails);
+            boolean rememberMe = !Boolean.FALSE.equals(loginRequest.getRememberMe());
+            return buildAuthenticatedResponse("Đăng nhập thành công", userDetails, rememberMe);
         } catch (DisabledException e) {
             log.warn("Login rejected for disabled account identifier={}", maskIdentifier(loginRequest.getUsername()));
             auditLogService.recordSecurityEvent(
@@ -121,22 +122,26 @@ public class AuthController {
     @PostMapping("/refresh")
     @Operation(summary = "API lấy lại access token (Dùng Cookie RefreshToken)")
     public ResponseEntity<ApiResponse<Object>> refreshAccessToken(
-            @CookieValue(name = "refreshToken", required = false) String refreshToken
+            @CookieValue(name = "refreshToken", required = false) String refreshToken,
+            @CookieValue(name = "rememberMe", required = false) String rememberMeCookie
     ) {
         if (refreshToken == null || refreshToken.isBlank()) {
             throw new CustomApiException("Phiên đăng nhập không hợp lệ hoặc đã hết hạn", HttpStatus.UNAUTHORIZED);
         }
 
         UUID refreshTokenId = parseRefreshToken(refreshToken);
-        RefreshTokenResult tokenResult = authService.refreshTokens(refreshTokenId);
-        ResponseCookie newAccessCookie = jwtTokenUtil.generateAccessJwtCookie(tokenResult.accessToken());
-        ResponseCookie newRefreshCookie = jwtTokenUtil.generateRefreshJwtCookie(tokenResult.refreshToken());
+        boolean rememberMe = "1".equals(rememberMeCookie);
+        RefreshTokenResult tokenResult = authService.refreshTokens(refreshTokenId, rememberMe);
+        ResponseCookie newAccessCookie = jwtTokenUtil.generateAccessJwtCookie(tokenResult.accessToken(), rememberMe);
+        ResponseCookie newRefreshCookie = jwtTokenUtil.generateRefreshJwtCookie(tokenResult.refreshToken(), rememberMe);
         ResponseCookie legacyCleanRefreshCookie = jwtTokenUtil.getCleanLegacyRefreshJwtCookie();
+        ResponseCookie rememberCookie = jwtTokenUtil.generateRememberMeCookie(rememberMe);
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, newAccessCookie.toString())
                 .header(HttpHeaders.SET_COOKIE, newRefreshCookie.toString())
                 .header(HttpHeaders.SET_COOKIE, legacyCleanRefreshCookie.toString())
+                .header(HttpHeaders.SET_COOKIE, rememberCookie.toString())
                 .body(ApiResponse.success("Làm mới phiên đăng nhập thành công", null));
     }
 
@@ -152,11 +157,13 @@ public class AuthController {
         ResponseCookie cleanAccess = jwtTokenUtil.getCleanJwtCookie();
         ResponseCookie cleanRefresh = jwtTokenUtil.getCleanRefreshJwtCookie();
         ResponseCookie legacyCleanRefresh = jwtTokenUtil.getCleanLegacyRefreshJwtCookie();
+        ResponseCookie cleanRememberMe = jwtTokenUtil.getCleanRememberMeCookie();
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cleanAccess.toString())
                 .header(HttpHeaders.SET_COOKIE, cleanRefresh.toString())
                 .header(HttpHeaders.SET_COOKIE, legacyCleanRefresh.toString())
+                .header(HttpHeaders.SET_COOKIE, cleanRememberMe.toString())
                 .body(ApiResponse.success("Đăng xuất thành công", null));
     }
 
@@ -184,7 +191,7 @@ public class AuthController {
         }
         UserDetails userDetails = authService.authenticateGoogleToken(idToken);
         auditLogService.recordSecurityEvent("GOOGLE_LOGIN_SUCCESS", "google", "Đăng nhập bằng Google thành công");
-        return buildAuthenticatedResponse("Đăng nhập bằng Google thành công", userDetails);
+        return buildAuthenticatedResponse("Đăng nhập bằng Google thành công", userDetails, true);
     }
 
     private UUID parseRefreshToken(String refreshToken) {
@@ -195,18 +202,24 @@ public class AuthController {
         }
     }
 
-    private ResponseEntity<ApiResponse<AuthResponse>> buildAuthenticatedResponse(String message, UserDetails userDetails) {
+    private ResponseEntity<ApiResponse<AuthResponse>> buildAuthenticatedResponse(
+            String message,
+            UserDetails userDetails,
+            boolean rememberMe
+    ) {
         String accessToken = authService.generateAccessToken(userDetails);
-        String refreshTokenUUID = authService.generateRefreshToken(userDetails);
-        ResponseCookie accessCookie = jwtTokenUtil.generateAccessJwtCookie(accessToken);
-        ResponseCookie refreshCookie = jwtTokenUtil.generateRefreshJwtCookie(refreshTokenUUID);
+        String refreshTokenUUID = authService.generateRefreshToken(userDetails, rememberMe);
+        ResponseCookie accessCookie = jwtTokenUtil.generateAccessJwtCookie(accessToken, rememberMe);
+        ResponseCookie refreshCookie = jwtTokenUtil.generateRefreshJwtCookie(refreshTokenUUID, rememberMe);
         ResponseCookie legacyCleanRefreshCookie = jwtTokenUtil.getCleanLegacyRefreshJwtCookie();
+        ResponseCookie rememberMeCookie = jwtTokenUtil.generateRememberMeCookie(rememberMe);
         AuthResponse authResponse = authService.createAuthResponse(userDetails);
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, accessCookie.toString())
                 .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
                 .header(HttpHeaders.SET_COOKIE, legacyCleanRefreshCookie.toString())
+                .header(HttpHeaders.SET_COOKIE, rememberMeCookie.toString())
                 .body(ApiResponse.success(message, authResponse));
     }
 

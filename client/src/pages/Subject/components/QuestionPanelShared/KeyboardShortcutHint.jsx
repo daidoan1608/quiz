@@ -13,6 +13,9 @@ export default function KeyboardShortcutHint({ showMarkShortcut = false }) {
   useEffect(() => {
     const handleToggle = (event) => {
       if (event.key === '?' && !event.ctrlKey && !event.altKey && !event.metaKey) {
+        if (document.querySelector('[role="dialog"]')) {
+          return;
+        }
         const target = event.target;
         if (
           target instanceof HTMLElement &&

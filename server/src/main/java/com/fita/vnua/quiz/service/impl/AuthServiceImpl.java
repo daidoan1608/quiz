@@ -59,6 +59,9 @@ public class AuthServiceImpl implements AuthService {
     @Value("${jwt.refresh-token-expiration}")
     private Long refreshTokenExpiration;
 
+    @Value("${jwt.session-refresh-token-expiration:86400000}")
+    private Long sessionRefreshTokenExpiration = 86400000L;
+
     @Override
     public AuthResponse createAuthResponse(UserDetails userDetails) {
         User user = resolveUser(userDetails);
@@ -75,12 +78,18 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public String generateRefreshToken(UserDetails userDetails) {
+        return generateRefreshToken(userDetails, true);
+    }
+
+    @Override
+    @Transactional
+    public String generateRefreshToken(UserDetails userDetails, boolean rememberMe) {
         User user = resolveUser(userDetails);
 
         RefreshToken refreshToken = RefreshToken.builder()
                 .token(UUID.randomUUID())
                 .user(user)
-                .expiryDate(new Date(System.currentTimeMillis() + refreshTokenExpiration))
+                .expiryDate(new Date(System.currentTimeMillis() + resolveRefreshTokenTtl(rememberMe)))
                 .revoked(false)
                 .build();
 
@@ -91,6 +100,12 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public RefreshTokenResult refreshTokens(UUID refreshTokenId) {
+        return refreshTokens(refreshTokenId, true);
+    }
+
+    @Override
+    @Transactional
+    public RefreshTokenResult refreshTokens(UUID refreshTokenId, boolean rememberMe) {
         RefreshToken refreshToken = refreshTokenRepository.findByToken(refreshTokenId)
                 .orElseThrow(() -> new CustomApiException("Phiên đăng nhập không tồn tại hoặc đã bị thu hồi", HttpStatus.UNAUTHORIZED));
 
@@ -131,7 +146,7 @@ public class AuthServiceImpl implements AuthService {
         RefreshToken newRefreshToken = RefreshToken.builder()
                 .token(UUID.randomUUID())
                 .user(user)
-                .expiryDate(new Date(System.currentTimeMillis() + refreshTokenExpiration))
+                .expiryDate(new Date(System.currentTimeMillis() + resolveRefreshTokenTtl(rememberMe)))
                 .revoked(false)
                 .build();
         refreshTokenRepository.save(newRefreshToken);
@@ -140,6 +155,13 @@ public class AuthServiceImpl implements AuthService {
         String newAccessToken = generateAccessTokenForUser(user);
 
         return new RefreshTokenResult(newAccessToken, newRefreshToken.getToken().toString());
+    }
+
+    private long resolveRefreshTokenTtl(boolean rememberMe) {
+        if (rememberMe || sessionRefreshTokenExpiration == null || sessionRefreshTokenExpiration <= 0) {
+            return refreshTokenExpiration;
+        }
+        return Math.min(refreshTokenExpiration, sessionRefreshTokenExpiration);
     }
 
     @Override

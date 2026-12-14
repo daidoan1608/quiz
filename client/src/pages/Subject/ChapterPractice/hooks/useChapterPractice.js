@@ -274,8 +274,15 @@ export const useChapterPractice = () => {
     handleAnswerSelect,
     handleConfirmMultipleAnswer,
     handleStartPractice,
-    handleToggleMarkedQuestion: (questionOverride) =>
-      toggleMarkedQuestion(questionOverride || currentQuestion),
+    handleToggleMarkedQuestion: (questionOverride) => {
+      const targetQuestion =
+        questionOverride &&
+        typeof questionOverride === 'object' &&
+        'questionId' in questionOverride
+          ? questionOverride
+          : currentQuestion;
+      toggleMarkedQuestion(targetQuestion);
+    },
     hasAnswered,
     hasRequested,
     isLoading,

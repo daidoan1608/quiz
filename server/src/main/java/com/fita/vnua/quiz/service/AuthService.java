@@ -16,7 +16,11 @@ public interface AuthService {
 
     String generateRefreshToken(UserDetails userDetails);
 
+    String generateRefreshToken(UserDetails userDetails, boolean rememberMe);
+
     RefreshTokenResult refreshTokens(UUID refreshTokenId);
+
+    RefreshTokenResult refreshTokens(UUID refreshTokenId, boolean rememberMe);
 
     String refreshAccessToken(UUID refreshTokenId);
 
