@@ -11,7 +11,7 @@ const DEFAULT_LABELS = {
 
 const getButtonClassName = ({ isAnswered, isCurrent }) => {
   if (isCurrent) {
-    return 'border-primary bg-primary text-white ring-2 ring-primary/20';
+    return 'border-primary bg-primary text-on-primary ring-2 ring-primary/20';
   }
   if (isAnswered) {
     return 'border-green-600 bg-green-500 text-white';

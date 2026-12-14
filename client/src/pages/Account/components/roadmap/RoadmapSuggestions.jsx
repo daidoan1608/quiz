@@ -70,7 +70,7 @@ export default function RoadmapSuggestions({ roadmap = [] }) {
             Lộ trình học tập AI
           </h3>
           {aiData && (
-            <span className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full bg-purple-100 px-2 py-0.5 text-[11px] font-medium text-purple-800 dark:bg-purple-950/60 dark:text-purple-300">
+            <span className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-full bg-[var(--aura-primary-soft)] px-2 py-0.5 text-[11px] font-medium text-primary">
               <span className="material-symbols-outlined text-xs">auto_awesome</span>
               Cá nhân hóa
             </span>
@@ -112,12 +112,12 @@ export default function RoadmapSuggestions({ roadmap = [] }) {
         <div className="space-y-3">
           {/* AI Summary Quote */}
           {aiData.summary && (
-            <div className="rounded-lg border border-purple-200/80 bg-gradient-to-r from-purple-50/70 via-indigo-50/40 to-transparent p-3.5 text-xs sm:text-sm text-purple-950 dark:border-purple-900/50 dark:from-purple-950/30 dark:via-indigo-950/20 dark:text-purple-200 leading-relaxed flex items-start gap-2.5">
-              <span className="material-symbols-outlined text-purple-600 dark:text-purple-400 text-base shrink-0 mt-0.5">
+            <div className="rounded-lg border border-primary/25 bg-[var(--aura-primary-soft)] p-3.5 text-xs sm:text-sm text-[var(--aura-text)] leading-relaxed flex items-start gap-2.5">
+              <span className="material-symbols-outlined text-primary text-base shrink-0 mt-0.5">
                 psychology
               </span>
               <div>
-                <span className="font-semibold block mb-0.5 text-purple-900 dark:text-purple-300">
+                <span className="font-semibold block mb-0.5 text-primary">
                   Nhận xét từ Cố vấn AI:
                 </span>
                 <span>{aiData.summary}</span>

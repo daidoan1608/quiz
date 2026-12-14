@@ -33,7 +33,7 @@ export const RankFilters = ({
                 className={`flex h-10 shrink-0 items-center justify-center gap-x-2 rounded-full px-5 text-sm font-semibold transition-all duration-200 border
                   ${
                     timeFilter === item.id
-                      ? 'bg-primary text-white shadow-md shadow-primary/20 border-primary scale-[1.02]'
+                      ? 'bg-primary text-on-primary shadow-sm border-primary'
                       : 'bg-gray-50 dark:bg-gray-700/70 text-gray-600 dark:text-gray-300 border-gray-100 dark:border-gray-600 hover:bg-primary/10 hover:text-primary hover:border-primary/30'
                   }
                 `}

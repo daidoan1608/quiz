@@ -25,7 +25,7 @@ export default function TeamSection({ t }) {
 
 function TeamMemberCard({ member }) {
   return (
-    <div className="group relative bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-200/60 dark:border-gray-700/50 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+    <div className="group relative bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-200/60 dark:border-gray-700/50 shadow-sm hover:shadow-md transition-all duration-200 hover:-translate-y-0.5">
       <div className="absolute top-0 left-0 w-full h-24 bg-gradient-to-r from-primary/20 to-primary/5 rounded-t-2xl opacity-50 group-hover:opacity-75 transition-opacity" />
 
       <div className="relative flex flex-col items-center">
@@ -39,7 +39,7 @@ function TeamMemberCard({ member }) {
               loading="lazy"
             />
           </div>
-          <div className="absolute bottom-0 right-0 bg-primary text-white p-1.5 rounded-full border-2 border-white dark:border-gray-800">
+          <div className="absolute bottom-0 right-0 bg-primary text-on-primary p-1.5 rounded-full border-2 border-white dark:border-gray-800">
             <SvgIcon
               path="M5 13l4 4L19 7"
               className="w-3 h-3"

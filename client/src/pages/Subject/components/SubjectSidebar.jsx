@@ -45,7 +45,7 @@ export const SubjectSidebar = ({
         onClick={clearFilters}
         className={`flex items-center gap-3 rounded-lg px-4 py-2.5 text-left transition-all ${
           !selectedCategory
-            ? 'translate-x-1 bg-primary text-white font-bold shadow-md'
+            ? 'translate-x-1 bg-primary text-on-primary font-semibold shadow-sm'
             : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700'
         }`}
       >
@@ -67,7 +67,7 @@ export const SubjectSidebar = ({
             }}
             className={`flex items-center gap-3 rounded-lg px-4 py-2.5 text-left transition-all ${
               active
-                ? 'translate-x-1 bg-primary text-white font-bold shadow-md'
+                ? 'translate-x-1 bg-primary text-on-primary font-semibold shadow-sm'
                 : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700'
             }`}
           >

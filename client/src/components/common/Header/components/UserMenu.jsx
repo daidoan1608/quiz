@@ -68,7 +68,7 @@ export default function UserMenu({
           onClick={handleLogout}
           className="flex items-center gap-4 rounded-lg px-4 py-3 transition-colors hover:bg-red-50 dark:hover:bg-red-500/10 cursor-pointer group"
         >
-          <span className="material-symbols-outlined text-red-500 group-hover:scale-110 transition-transform">
+          <span className="material-symbols-outlined text-red-500">
             logout
           </span>
           <p className="flex-1 truncate text-base font-normal leading-normal text-red-500">

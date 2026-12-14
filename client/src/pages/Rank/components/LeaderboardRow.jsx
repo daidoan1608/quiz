@@ -104,7 +104,7 @@ export const LeaderboardRow = ({ currentUserId, item, texts }) => {
                 {item.username}
               </p>
               {isCurrentUser && (
-                <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">
+                <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-on-primary">
                   Bạn
                 </span>
               )}
@@ -120,7 +120,7 @@ export const LeaderboardRow = ({ currentUserId, item, texts }) => {
           <p
             className={`text-base ${
               isCurrentUser
-                ? 'font-black text-primary dark:text-blue-400'
+                ? 'font-bold text-primary'
                 : 'font-bold text-gray-700 dark:text-gray-300'
             }`}
           >

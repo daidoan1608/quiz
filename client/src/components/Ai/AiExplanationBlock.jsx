@@ -123,7 +123,7 @@ export default function AiExplanationBlock({
     const formattedHtml = parsedHtml
       .replace(
         /(?:^|<br\s*\/?>)\s*###\s+([^<]+)/g,
-        '<h4 class="ai-explain-title text-base font-bold text-indigo-700 dark:text-indigo-400 mt-3.5 mb-1 flex items-center gap-1.5">$1</h4>'
+        '<h4 class="ai-explain-title text-base font-bold text-primary mt-3.5 mb-1 flex items-center gap-1.5">$1</h4>'
       )
       .replace(
         /(?:^|<br\s*\/?>)\s*##\s+([^<]+)/g,
@@ -135,7 +135,7 @@ export default function AiExplanationBlock({
       )
       .replace(
         /(?:^|<br\s*\/?>)\s*[-*]\s+([^<]+)/g,
-        '<div class="flex items-start gap-2 ml-1 text-gray-700 dark:text-gray-300"><span class="text-indigo-500 font-bold">•</span><span class="flex-1">$1</span></div>'
+        '<div class="flex items-start gap-2 ml-1 text-gray-700 dark:text-gray-300"><span class="text-primary font-bold">•</span><span class="flex-1">$1</span></div>'
       );
 
     return (
@@ -162,8 +162,8 @@ export default function AiExplanationBlock({
             : 'px-3.5 py-1.5 text-sm'
         } ${
           isOpen
-            ? 'bg-primary/10 text-primary border-primary/30 hover:bg-primary/15 dark:bg-primary/15 dark:text-blue-300 dark:border-primary/40'
-            : 'bg-[var(--aura-surface)] text-gray-700 border-[var(--aura-border)] hover:border-primary/40 hover:text-primary dark:text-gray-200 dark:hover:border-primary/50 dark:hover:text-blue-300'
+            ? 'bg-primary/10 text-primary border-primary/30 hover:bg-primary/15 dark:bg-primary/15 dark:border-primary/40'
+            : 'bg-[var(--aura-surface)] text-gray-700 border-[var(--aura-border)] hover:border-primary/40 hover:text-primary dark:text-gray-200 dark:hover:border-primary/50'
         }`}
       >
         <span
@@ -206,7 +206,7 @@ export default function AiExplanationBlock({
                   type="button"
                   onClick={() => fetchExplanation(true)}
                   disabled={loading || streaming}
-                  className="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-purple-600 dark:hover:bg-gray-800 dark:hover:text-purple-300 transition-colors disabled:opacity-50"
+                  className="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-primary dark:hover:bg-gray-700/60 transition-colors disabled:opacity-50"
                   title="Tạo lại giải thích mới với AI"
                 >
                   <span className={`material-symbols-outlined text-base ${loading || streaming ? 'animate-spin' : ''}`}>

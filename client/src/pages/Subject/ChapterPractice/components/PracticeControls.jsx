@@ -137,7 +137,7 @@ export const PracticeControls = ({
                     onClick={() => onPracticeStyleChange('quiz')}
                     className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
                       practiceStyle === 'quiz'
-                        ? 'bg-primary text-white shadow-sm'
+                        ? 'bg-primary text-on-primary shadow-sm'
                         : 'text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white'
                     }`}
                   >
@@ -149,7 +149,7 @@ export const PracticeControls = ({
                     onClick={() => onPracticeStyleChange('flashcard')}
                     className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
                       practiceStyle === 'flashcard'
-                        ? 'bg-primary text-white shadow-sm'
+                        ? 'bg-primary text-on-primary shadow-sm'
                         : 'text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white'
                     }`}
                   >

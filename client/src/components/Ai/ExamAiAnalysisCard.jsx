@@ -42,7 +42,7 @@ export default function ExamAiAnalysisCard({ userExamId, className = '' }) {
     return (
       <section className={`aura-surface-panel p-5 shadow-sm ${className}`}>
         <div className="flex items-center gap-2.5 text-sm text-gray-600 dark:text-gray-300">
-          <span className="material-symbols-outlined text-purple-600 text-lg">psychology</span>
+          <span className="material-symbols-outlined text-primary text-lg">psychology</span>
           <span>Đăng nhập tài khoản để nhận đánh giá và phân tích chuyên sâu từ Trợ lý AI.</span>
         </div>
       </section>
@@ -97,7 +97,7 @@ export default function ExamAiAnalysisCard({ userExamId, className = '' }) {
       {/* Header */}
       <div className="flex items-center justify-between gap-4 flex-wrap pb-3 border-b border-gray-100 dark:border-gray-800">
         <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-600 text-white shadow-sm">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-on-primary shadow-sm">
             <span className="material-symbols-outlined text-lg">psychology</span>
           </div>
           <div>
@@ -139,8 +139,8 @@ export default function ExamAiAnalysisCard({ userExamId, className = '' }) {
       {/* Loading Skeleton */}
       {loading && (
         <div className="py-6 space-y-4">
-          <div className="flex items-center justify-center gap-2 text-purple-700 dark:text-purple-300 font-medium text-sm">
-            <div className="h-5 w-5 animate-spin rounded-full border-2 border-purple-600 border-t-transparent dark:border-purple-400" />
+          <div className="flex items-center justify-center gap-2 text-primary font-medium text-sm">
+            <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
             <span>AI đang phân tích kết quả bài thi theo chương và độ khó...</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
@@ -170,12 +170,12 @@ export default function ExamAiAnalysisCard({ userExamId, className = '' }) {
         <div className="pt-4 space-y-4">
           {/* Summary Box */}
           {analysis.summary && (
-            <div className="rounded-xl border border-purple-200/70 bg-gradient-to-r from-purple-50/60 via-indigo-50/30 to-transparent p-4 text-sm text-purple-950 dark:border-purple-900/40 dark:from-purple-950/30 dark:via-indigo-950/20 dark:text-purple-200 leading-relaxed flex items-start gap-3">
-              <span className="material-symbols-outlined text-purple-600 dark:text-purple-400 text-lg shrink-0 mt-0.5">
+            <div className="rounded-xl border border-primary/25 bg-[var(--aura-primary-soft)] p-4 text-sm text-[var(--aura-text)] leading-relaxed flex items-start gap-3">
+              <span className="material-symbols-outlined text-primary text-lg shrink-0 mt-0.5">
                 auto_awesome
               </span>
               <div>
-                <span className="font-bold block mb-1 text-purple-900 dark:text-purple-300">
+                <span className="font-bold block mb-1 text-primary">
                   Nhận xét tổng quan:
                 </span>
                 <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
@@ -228,9 +228,9 @@ export default function ExamAiAnalysisCard({ userExamId, className = '' }) {
             </div>
 
             {/* Recommendations */}
-            <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/30 p-4 dark:border-indigo-900/40 dark:bg-indigo-950/15">
-              <div className="flex items-center gap-2 mb-3 text-indigo-800 dark:text-indigo-300 font-bold text-sm">
-                <span className="material-symbols-outlined text-base text-indigo-600 dark:text-indigo-400">
+            <div className="rounded-xl border border-primary/25 bg-[var(--aura-primary-soft)] p-4">
+              <div className="flex items-center gap-2 mb-3 text-primary font-bold text-sm">
+                <span className="material-symbols-outlined text-base text-primary">
                   rocket_launch
                 </span>
                 <span>Chiến lược cho bài thi tới</span>
@@ -238,7 +238,7 @@ export default function ExamAiAnalysisCard({ userExamId, className = '' }) {
               <ul className="space-y-2 text-xs text-gray-700 dark:text-gray-300 leading-relaxed">
                 {analysis.recommendations?.map((item, idx) => (
                   <li key={idx} className="flex items-start gap-2">
-                    <span className="material-symbols-outlined text-indigo-500 text-xs shrink-0 mt-0.5">
+                    <span className="material-symbols-outlined text-primary text-xs shrink-0 mt-0.5">
                       arrow_forward
                     </span>
                     <span>{item}</span>

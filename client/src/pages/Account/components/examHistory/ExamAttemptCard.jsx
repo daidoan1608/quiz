@@ -43,7 +43,7 @@ export default function ExamAttemptCard({ exam, onShowDetail, texts }) {
           event.stopPropagation();
           onShowDetail(exam);
         }}
-        className="aura-button aura-button-subtle mt-auto min-h-0 w-full py-2 text-sm font-medium group-hover:border-primary group-hover:bg-primary group-hover:text-white"
+        className="aura-button aura-button-subtle mt-auto min-h-0 w-full py-2 text-sm font-medium group-hover:border-primary group-hover:bg-primary group-hover:text-on-primary"
         type="button"
       >
         {texts?.showDetail || 'Xem chi tiết'}

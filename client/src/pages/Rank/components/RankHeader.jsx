@@ -19,7 +19,7 @@ export const RankHeader = ({
 
     {currentUserRankEntry && (
       <div className="flex items-center gap-4 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 shadow-sm h-fit dark:bg-primary/15">
-        <div className="flex size-11 items-center justify-center rounded-xl bg-primary text-white shadow-md shadow-primary/20">
+        <div className="flex size-11 items-center justify-center rounded-xl bg-primary text-on-primary shadow-sm">
           <span className="material-symbols-outlined text-[22px]">
             person_pin_circle
           </span>

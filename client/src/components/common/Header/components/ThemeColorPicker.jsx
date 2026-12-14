@@ -18,10 +18,10 @@ export default function ThemeColorPicker({
           key={themeOpt.name}
           onClick={() => setColorTheme(themeOpt.name)}
           title={withTitle ? themeOpt.label : undefined}
-          className={`relative flex ${itemSizeClass} items-center justify-center rounded-full border-2 transition-all hover:scale-110 active:scale-95 ${
+          className={`relative flex ${itemSizeClass} items-center justify-center rounded-full border-2 transition-colors duration-200 ${
             colorTheme === themeOpt.name
-              ? 'border-gray-900 dark:border-white scale-105'
-              : 'border-transparent'
+              ? 'border-gray-900 dark:border-white'
+              : 'border-transparent hover:border-gray-300 dark:hover:border-gray-600'
           }`}
           type="button"
         >
