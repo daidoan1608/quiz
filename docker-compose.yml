@@ -1,18 +1,32 @@
+x-default-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
 services:
   backend:
     image: ${BACKEND_IMAGE:?BACKEND_IMAGE is required in .env}
     build:
       context: ./server
     restart: unless-stopped
+    logging: *default-logging
+    mem_limit: 1g
     env_file:
       - .env
     expose:
       - "${SERVER_PORT:?SERVER_PORT is required in .env}"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:${SERVER_PORT:-8080}/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
     depends_on:
       db:
         condition: service_healthy
       redis:
-        condition: service_started
+        condition: service_healthy
       rabbitmq:
         condition: service_healthy
 
@@ -25,8 +39,8 @@ services:
         VITE_AVATAR_URL: ${CLIENT_AVATAR_URL}
         VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?GOOGLE_CLIENT_ID is required in .env}
     restart: unless-stopped
-    env_file:
-      - .env
+    logging: *default-logging
+    mem_limit: 128m
     expose:
       - "${CLIENT_PORT:?CLIENT_PORT is required in .env}"
 
@@ -38,21 +52,27 @@ services:
         VITE_API_URL: ${ADMIN_API_URL:?ADMIN_API_URL is required in .env}
         VITE_ADMIN_BASENAME: ${ADMIN_BASENAME:?ADMIN_BASENAME is required in .env}
     restart: unless-stopped
-    env_file:
-      - .env
+    logging: *default-logging
+    mem_limit: 128m
     expose:
       - "${ADMIN_PORT:?ADMIN_PORT is required in .env}"
 
   db:
     image: mysql:8.0
     restart: unless-stopped
+    logging: *default-logging
+    mem_limit: 1g
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
       - --innodb-buffer-pool-size=${MYSQL_INNODB_BUFFER_POOL_SIZE:?MYSQL_INNODB_BUFFER_POOL_SIZE is required in .env}
       - --max-connections=${MYSQL_MAX_CONNECTIONS:?MYSQL_MAX_CONNECTIONS is required in .env}
-    env_file:
-      - .env
+      - --slow-query-log=1
+      - --long-query-time=1
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?MYSQL_DATABASE is required in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required in .env}
+      TZ: Asia/Ho_Chi_Minh
     expose:
       - "${DB_PORT:?DB_PORT is required in .env}"
     volumes:
@@ -68,25 +88,38 @@ services:
   redis:
     image: redis:7-alpine
     restart: always
-    command: sh -c "if [ -n \"$$REDIS_PASSWORD\" ]; then exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\"; else exec redis-server --appendonly yes; fi"
-    env_file:
-      - .env
+    logging: *default-logging
+    mem_limit: 384m
+    command: sh -c "if [ -n \"$$REDIS_PASSWORD\" ]; then exec redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru --requirepass \"$$REDIS_PASSWORD\"; else exec redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru; fi"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
     expose:
       - "${REDIS_PORT:?REDIS_PORT is required in .env}"
     volumes:
       - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "if [ -n \"$$REDIS_PASSWORD\" ]; then redis-cli -a \"$$REDIS_PASSWORD\" ping; else redis-cli ping; fi | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
     restart: unless-stopped
+    logging: *default-logging
+    mem_limit: 512m
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-guest}
     expose:
       - "${RABBITMQ_PORT:?RABBITMQ_PORT is required in .env}"
       - "${RABBITMQ_MANAGEMENT_PORT:?RABBITMQ_MANAGEMENT_PORT is required in .env}"
-    env_file:
-      - .env
+      - "15692"
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
       - ./monitoring/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./monitoring/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
@@ -97,12 +130,13 @@ services:
   nginx:
     image: nginx:alpine
     restart: unless-stopped
-    env_file:
-      - .env
+    logging: *default-logging
+    mem_limit: 128m
     ports:
       - "${NGINX_PORT:?NGINX_PORT is required in .env}:80"
       - "${NGINX_HTTPS_PORT:?NGINX_HTTPS_PORT is required in .env}:443"
     volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
       - /etc/letsencrypt:/etc/letsencrypt:ro
     depends_on:
@@ -117,8 +151,8 @@ services:
     profiles: ["monitoring"]
     image: prom/prometheus:v2.54.1
     restart: unless-stopped
-    env_file:
-      - .env
+    logging: *default-logging
+    mem_limit: 512m
     expose:
       - "${PROMETHEUS_PORT:?PROMETHEUS_PORT is required in .env}"
     volumes:
@@ -128,6 +162,8 @@ services:
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=5GB
       - --web.console.libraries=/usr/share/prometheus/console_libraries
       - --web.console.templates=/usr/share/prometheus/consoles
 
@@ -135,10 +171,15 @@ services:
     profiles: ["monitoring"]
     image: grafana/grafana:11.2.0
     restart: unless-stopped
+    logging: *default-logging
+    mem_limit: 384m
     expose:
       - "${GRAFANA_PORT:?GRAFANA_PORT is required in .env}"
-    env_file:
-      - .env
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GF_SECURITY_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD:-admin}
+      GF_SERVER_ROOT_URL: ${GF_SERVER_ROOT_URL:-http://localhost:3002}
+      TZ: Asia/Ho_Chi_Minh
     volumes:
       - grafana-data:/var/lib/grafana
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
@@ -151,10 +192,15 @@ services:
     image: prom/alertmanager:v0.27.0
     user: root
     restart: unless-stopped
+    logging: *default-logging
+    mem_limit: 128m
     env_file:
-      - .env
       - path: ./monitoring/chatops/.env
         required: false
+    environment:
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+      GRAFANA_PUBLIC_URL: ${GRAFANA_PUBLIC_URL:-http://localhost:3002}
+      PROMETHEUS_PUBLIC_URL: ${PROMETHEUS_PUBLIC_URL:-http://localhost:9090}
     expose:
       - "${ALERTMANAGER_PORT:?ALERTMANAGER_PORT is required in .env}"
     volumes:
@@ -171,14 +217,14 @@ services:
         sed -e "s|__GRAFANA_PUBLIC_URL__|$$GRAFANA_URL|g" \
             -e "s|__PROMETHEUS_PUBLIC_URL__|$$PROMETHEUS_URL|g" \
             /etc/alertmanager/alertmanager.yml > /tmp/alertmanager.yml
-        exec /bin/alertmanager --config.file=/tmp/alertmanager.yml --storage.path=/alertmanager --log.level=debug
+        exec /bin/alertmanager --config.file=/tmp/alertmanager.yml --storage.path=/alertmanager --log.level=info
 
   loki:
     profiles: ["monitoring"]
     image: grafana/loki:3.1.0
     restart: unless-stopped
-    env_file:
-      - .env
+    logging: *default-logging
+    mem_limit: 512m
     expose:
       - "${LOKI_PORT:?LOKI_PORT is required in .env}"
     volumes:
@@ -190,12 +236,13 @@ services:
     profiles: ["monitoring"]
     image: grafana/promtail:3.1.0
     restart: unless-stopped
-    env_file:
-      - .env
+    logging: *default-logging
+    mem_limit: 128m
     volumes:
       - ./monitoring/promtail/promtail-config.yml:/etc/promtail/config.yml:ro
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
+      - promtail-data:/var/lib/promtail
     command: -config.file=/etc/promtail/config.yml
     depends_on:
       loki:
@@ -205,8 +252,11 @@ services:
     profiles: ["monitoring"]
     image: oliver006/redis_exporter:v1.67.0-alpine
     restart: unless-stopped
-    env_file:
-      - .env
+    logging: *default-logging
+    mem_limit: 64m
+    environment:
+      REDIS_ADDR: ${REDIS_ADDR:-redis://redis:6379}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
     expose:
       - "${REDIS_EXPORTER_PORT:?REDIS_EXPORTER_PORT is required in .env}"
     depends_on:
@@ -217,8 +267,9 @@ services:
     build:
       context: ./monitoring/chatops
     restart: unless-stopped
+    logging: *default-logging
+    mem_limit: 128m
     env_file:
-      - .env
       - path: ./monitoring/chatops/.env
         required: false
     volumes:
@@ -233,4 +284,5 @@ volumes:
   grafana-data:
   alertmanager-data:
   loki-data:
+  promtail-data:
   rabbitmq-data:
