@@ -1,0 +1,31 @@
+# Quiz VNUA
+
+> Quiz VNUA (https://quizvnua.com) là nền tảng ôn thi trắc nghiệm trực tuyến miễn phí dành cho sinh viên Học viện Nông nghiệp Việt Nam (VNUA), hỗ trợ luyện đề theo môn học, ôn tập theo chương, flashcard, chia sẻ tài liệu học tập và trợ lý AI giải thích câu hỏi chi tiết.
+
+## Thông tin tổng quan
+- **Tên nền tảng:** Quiz VNUA
+- **Đơn vị hướng tới:** Sinh viên Học viện Nông nghiệp Việt Nam (Vietnam National University of Agriculture - VNUA), bao gồm Khoa Công nghệ Thông tin (FITA) và các khoa/ngành khác.
+- **Ngôn ngữ chính:** Tiếng Việt (hỗ trợ giao diện song ngữ Việt - Anh).
+- **Chi phí:** Miễn phí cho sinh viên.
+- **Địa chỉ chính thức:** https://quizvnua.com
+
+## Tính năng chính
+- **Thi thử trắc nghiệm trực tuyến:** Bộ đề thi bám sát đề cương và cấu trúc môn học tại VNUA, bấm giờ tự động, lưu tiến độ theo thời gian thực và chấm điểm tức thì.
+- **Luyện tập theo chương & Flashcard:** Ôn tập từng chương theo độ khó (Dễ, Trung bình, Khó), chế độ ôn lại câu hay làm sai thông minh và chế độ thẻ ghi nhớ (Flashcard).
+- **Trợ lý AI học tập:** Giải thích chi tiết từng câu hỏi trắc nghiệm (hỗ trợ công thức toán học LaTeX/MathJax), phân tích điểm mạnh/yếu sau bài thi và gợi ý lộ trình ôn tập cá nhân hóa.
+- **Kho tài liệu học tập:** Tổng hợp giáo trình, slide bài giảng và đề cương ôn tập chia sẻ cho sinh viên.
+- **Bảng xếp hạng & Thống kê:** Theo dõi tiến độ học tập, lịch sử làm bài và bảng xếp hạng theo tuần/tháng/tất cả thời gian.
+
+## Các trang công khai quan trọng
+- [Trang chủ](https://quizvnua.com/): Giới thiệu nền tảng, danh mục môn học nổi bật và thống kê học tập.
+- [Danh sách môn học](https://quizvnua.com/subjects): Tra cứu toàn bộ môn học trắc nghiệm theo chuyên ngành tại VNUA.
+- [Kho tài liệu](https://quizvnua.com/documents): Tài liệu ôn tập, slide và giáo trình các môn học.
+- [Bảng xếp hạng](https://quizvnua.com/rank): Bảng xếp hạng thành tích ôn thi của sinh viên.
+- [Điều khoản sử dụng](https://quizvnua.com/terms): Quy định sử dụng nền tảng Quiz VNUA.
+- [Chính sách bảo mật](https://quizvnua.com/privacy): Chính sách bảo vệ dữ liệu cá nhân người dùng.
+- [Sitemap](https://quizvnua.com/sitemap.xml): Sơ đồ trang web XML cho công cụ tìm kiếm.
+
+## Câu hỏi thường gặp (FAQ)
+- **Quiz VNUA có miễn phí không?** Có, sinh viên VNUA có thể đăng ký và sử dụng miễn phí các tính năng ôn thi trắc nghiệm, luyện tập theo chương và xem tài liệu.
+- **Có hỗ trợ giải thích đáp án không?** Có, hệ thống tích hợp trợ lý AI giải thích chi tiết từng câu hỏi trắc nghiệm và phân tích kết quả sau khi nộp bài.
+- **Có thể ôn tập từng chương riêng lẻ không?** Có, mỗi môn học được chia theo từng chương kèm chế độ luyện tập theo độ khó, ôn câu sai và flashcard.

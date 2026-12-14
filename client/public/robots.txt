@@ -1,13 +1,56 @@
 # https://www.robotstxt.org/robotstxt.html
+# Cho phép công cụ tìm kiếm & AI Search crawlers (GEO) lập chỉ mục nội dung học tập công khai
+
 User-agent: *
 Allow: /
-Allow: /login
-Allow: /register
 Allow: /subjects
-Disallow: /attempt/
-Disallow: /exam/
-Disallow: /profile/
+Allow: /documents
+Allow: /rank
+Allow: /terms
+Allow: /privacy
+Allow: /llms.txt
+Disallow: /login
+Disallow: /register
+Disallow: /forgot
+Disallow: /forgot-password
+Disallow: /verify-email
+Disallow: /account
+Disallow: /notifications
+Disallow: /subjects/*/exams/
+Disallow: /subjects/*/chapters/
+Disallow: /subjects/*/practice
 Disallow: /admin/
+Disallow: /api/
+
+# Explicit allow for Generative AI Search crawlers (GEO)
+User-agent: OAI-SearchBot
+Allow: /
+Allow: /llms.txt
+Disallow: /account
+Disallow: /api/
+
+User-agent: GPTBot
+Allow: /
+Allow: /llms.txt
+Disallow: /account
+Disallow: /api/
+
+User-agent: ClaudeBot
+Allow: /
+Allow: /llms.txt
+Disallow: /account
+Disallow: /api/
+
+User-agent: PerplexityBot
+Allow: /
+Allow: /llms.txt
+Disallow: /account
+Disallow: /api/
+
+User-agent: Google-Extended
+Allow: /
+Allow: /llms.txt
+Disallow: /account
 Disallow: /api/
 
 Sitemap: https://quizvnua.com/sitemap.xml

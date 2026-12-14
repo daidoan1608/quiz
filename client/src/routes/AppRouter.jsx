@@ -4,6 +4,7 @@ import { CLIENT_BASENAME } from 'config/env';
 import Layout from 'layouts';
 import { layoutRoutes, standaloneRoutes } from './config/routeDefinitions';
 import RouteGuard from './guards/RouteGuard';
+import RouteSeoManager from './RouteSeoManager';
 import ScrollToTop from './ScrollToTop';
 
 const NotFound = lazy(() => import('pages/NotFound'));
@@ -32,6 +33,7 @@ const RouteLoadingFallback = () => (
 const AppRouter = () => (
   <BrowserRouter basename={CLIENT_BASENAME}>
     <ScrollToTop />
+    <RouteSeoManager />
     <Suspense fallback={<RouteLoadingFallback />}>
       <Routes>
         <Route
