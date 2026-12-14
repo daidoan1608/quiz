@@ -10,6 +10,7 @@ import com.fita.vnua.quiz.model.entity.UserExamQuestion;
 import com.fita.vnua.quiz.repository.QuestionRepository;
 import com.fita.vnua.quiz.repository.UserAnswerRepository;
 import com.fita.vnua.quiz.repository.UserExamQuestionRepository;
+import com.fita.vnua.quiz.utils.QuestionScoringHelper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -85,7 +86,7 @@ public class UserExamAttemptStatsService {
     private AttemptStats calculateStats(List<Question> questions, Map<Long, Set<Long>> chosenAnswers) {
         int correctAnswers = 0;
         for (Question question : questions) {
-            if (isQuestionCorrect(question, chosenAnswers.get(question.getQuestionId()))) {
+            if (QuestionScoringHelper.isQuestionCorrect(question, chosenAnswers.get(question.getQuestionId()))) {
                 correctAnswers++;
             }
         }
@@ -98,29 +99,6 @@ public class UserExamAttemptStatsService {
             return questions;
         }
         return questionRepository.findQuestionsByExamId(examId);
-    }
-
-    private boolean isQuestionCorrect(Question question, Set<Long> chosenAnswerIds) {
-        if (chosenAnswerIds == null || chosenAnswerIds.isEmpty()) return false;
-
-        List<Answer> answers = question.getAnswers() != null ? question.getAnswers() : Collections.emptyList();
-        Set<Long> correctAnswerIds = answers.stream()
-                .filter(answer -> Boolean.TRUE.equals(answer.getIsCorrect()))
-                .map(Answer::getOptionId)
-                .collect(Collectors.toSet());
-        if (correctAnswerIds.isEmpty()) return false;
-
-        QuestionType questionType = question.getQuestionType() != null
-                ? question.getQuestionType()
-                : QuestionType.SINGLE_CHOICE;
-
-        return switch (questionType) {
-            case SINGLE_CHOICE -> chosenAnswerIds.size() == 1
-                    && correctAnswerIds.size() == 1
-                    && correctAnswerIds.equals(chosenAnswerIds);
-            case MULTIPLE_CHOICE -> correctAnswerIds.equals(chosenAnswerIds);
-            case FILL_IN_THE_BLANK -> false;
-        };
     }
 
     public record AttemptStats(int totalQuestions, int correctAnswers) {

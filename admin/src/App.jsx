@@ -22,9 +22,9 @@ function normalizeAdminPath() {
   }
 }
 
-function App() {
-  normalizeAdminPath();
+normalizeAdminPath();
 
+function App() {
   return (
     <Router basename={ADMIN_BASENAME}>
       <AuthProvider>

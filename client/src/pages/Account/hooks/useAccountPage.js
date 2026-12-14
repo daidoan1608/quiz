@@ -33,6 +33,10 @@ export const useAccountPage = () => {
   const { user: authUserId, updateAvatar, updateFullName, markHasPassword, avatarUrl, authProvider, hasPassword } = useAuth();
   const avatarUrlRef = useRef(avatarUrl);
   avatarUrlRef.current = avatarUrl;
+  const authProviderRef = useRef(authProvider);
+  authProviderRef.current = authProvider;
+  const hasPasswordRef = useRef(hasPassword);
+  hasPasswordRef.current = hasPassword;
   const navigate = useNavigate();
   const { texts } = useLanguage();
   const requireUserId = useRequireAccountUser({
@@ -57,11 +61,11 @@ export const useAccountPage = () => {
 
       setUser({
         ...accountData.user,
-        authProvider: accountData.user.authProvider || authProvider,
+        authProvider: accountData.user.authProvider || authProviderRef.current,
         hasPassword:
           typeof accountData.user.hasPassword === 'boolean'
             ? accountData.user.hasPassword
-            : hasPassword,
+            : hasPasswordRef.current,
         avatarUrl: syncedAvatarUrl,
       });
       setExams(normalizeExams(accountData.exams));
@@ -74,7 +78,7 @@ export const useAccountPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [authProvider, authUserId, hasPassword, requireUserId]);
+  }, [authUserId, requireUserId]);
 
   useEffect(() => {
     fetchAccountData();

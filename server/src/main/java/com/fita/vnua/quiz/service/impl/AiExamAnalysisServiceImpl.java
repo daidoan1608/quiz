@@ -14,6 +14,7 @@ import com.fita.vnua.quiz.service.AiExamAnalysisService;
 import com.fita.vnua.quiz.service.AuthorizationService;
 import com.fita.vnua.quiz.service.ai.AiClient;
 import com.fita.vnua.quiz.service.ai.AiClientRouter;
+import com.fita.vnua.quiz.utils.QuestionScoringHelper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -129,20 +130,12 @@ public class AiExamAnalysisServiceImpl implements AiExamAnalysisService {
             Set<Long> chosen = chosenMap.get(q.getQuestionId());
             if (chosen == null || chosen.isEmpty()) {
                 skippedCount++;
+            } else if (QuestionScoringHelper.isQuestionCorrect(q, chosen)) {
+                correctCount++;
+                chapterStats.get(chapterName)[0]++;
+                difficultyStats.get(diffName)[0]++;
             } else {
-                List<Answer> answers = q.getAnswers() != null ? q.getAnswers() : Collections.emptyList();
-                Set<Long> correctIds = answers.stream()
-                        .filter(a -> Boolean.TRUE.equals(a.getIsCorrect()))
-                        .map(Answer::getOptionId)
-                        .collect(Collectors.toSet());
-
-                if (chosen.equals(correctIds)) {
-                    correctCount++;
-                    chapterStats.get(chapterName)[0]++;
-                    difficultyStats.get(diffName)[0]++;
-                } else {
-                    wrongCount++;
-                }
+                wrongCount++;
             }
         }
 

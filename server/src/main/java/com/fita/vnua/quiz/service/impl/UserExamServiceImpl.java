@@ -52,6 +52,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import com.fita.vnua.quiz.utils.QuestionScoringHelper;
 import com.fita.vnua.quiz.utils.UuidUtils;
 
 @Slf4j
@@ -562,28 +563,7 @@ public class UserExamServiceImpl implements UserExamService {
     }
 
     private boolean isQuestionCorrect(Question question, Set<Long> chosenAnswerIds) {
-        if (chosenAnswerIds == null || chosenAnswerIds.isEmpty())
-            return false;
-
-        List<Answer> answers = question.getAnswers() != null ? question.getAnswers() : Collections.emptyList();
-        Set<Long> correctAnswerIds = answers.stream()
-                .filter(answer -> Boolean.TRUE.equals(answer.getIsCorrect()))
-                .map(Answer::getOptionId)
-                .collect(Collectors.toSet());
-        if (correctAnswerIds.isEmpty())
-            return false;
-
-        QuestionType questionType = question.getQuestionType() != null
-                ? question.getQuestionType()
-                : QuestionType.SINGLE_CHOICE;
-
-        return switch (questionType) {
-            case SINGLE_CHOICE -> chosenAnswerIds.size() == 1
-                    && correctAnswerIds.size() == 1
-                    && correctAnswerIds.equals(chosenAnswerIds);
-            case MULTIPLE_CHOICE -> correctAnswerIds.equals(chosenAnswerIds);
-            case FILL_IN_THE_BLANK -> false;
-        };
+        return QuestionScoringHelper.isQuestionCorrect(question, chosenAnswerIds);
     }
 
     private void closeDuplicatedInProgressAttempts(List<UserExam> existingAttempts, UserExam keepAttempt) {

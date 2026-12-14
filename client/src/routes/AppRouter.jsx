@@ -1,5 +1,6 @@
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom';
+import { CLIENT_BASENAME } from 'config/env';
 import Layout from 'layouts';
 import { layoutRoutes, standaloneRoutes } from './config/routeDefinitions';
 import RouteGuard from './guards/RouteGuard';
@@ -29,7 +30,7 @@ const RouteLoadingFallback = () => (
 );
 
 const AppRouter = () => (
-  <BrowserRouter>
+  <BrowserRouter basename={CLIENT_BASENAME}>
     <ScrollToTop />
     <Suspense fallback={<RouteLoadingFallback />}>
       <Routes>

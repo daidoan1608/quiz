@@ -38,7 +38,7 @@ export default defineConfig(({ mode }) => {
             if (id.includes("antd") || id.includes("@ant-design") || id.includes("@rc-component") || id.includes("rc-")) {
               return "vendor-antd";
             }
-            if (id.includes("react") || id.includes("react-dom") || id.includes("react-router-dom")) {
+            if (/[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/.test(id)) {
               return "vendor-react";
             }
             if (id.includes("recharts") || id.includes("d3-")) {
@@ -47,7 +47,7 @@ export default defineConfig(({ mode }) => {
             if (id.includes("@dnd-kit")) {
               return "vendor-dnd";
             }
-            if (id.includes("axios")) {
+            if (/[\\/]node_modules[\\/]axios[\\/]/.test(id)) {
               return "vendor-http";
             }
             return undefined;

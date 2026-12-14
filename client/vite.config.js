@@ -38,14 +38,10 @@ export default defineConfig(({ mode }) => {
         output: {
           manualChunks(id) {
             if (!id.includes('node_modules')) return undefined;
-            if (
-              id.includes('react') ||
-              id.includes('react-dom') ||
-              id.includes('react-router-dom')
-            ) {
+            if (/[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/.test(id)) {
               return 'vendor-react';
             }
-            if (id.includes('axios')) {
+            if (/[\\/]node_modules[\\/]axios[\\/]/.test(id)) {
               return 'vendor-http';
             }
             return undefined;

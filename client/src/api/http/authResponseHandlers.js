@@ -1,7 +1,15 @@
 ﻿import { appMessage } from 'utils/appMessage';
+import { CLIENT_BASENAME } from 'config/env';
 import { getApiErrorMessage } from './apiError';
+import { clearAuthStorage } from './authStorage';
 import { getCookieValue, isUnsafeMethod } from './csrf';
 import { isExplicitLogoutInProgress } from './explicitLogout';
+
+const getClientLoginPath = () => {
+  const basename =
+    CLIENT_BASENAME === '/' ? '' : CLIENT_BASENAME.replace(/\/$/, '');
+  return `${basename}/login`;
+};
 
 export const createCsrfRetryHandler =
   ({ authAxios, publicAxios }) =>
@@ -61,13 +69,17 @@ export const createUnauthorizedRetryHandler =
       refreshQueue.processQueue(refreshError);
 
       if (!isExplicitLogoutInProgress()) {
+        clearAuthStorage();
         appMessage.error(
           getApiErrorMessage(
             refreshError,
             'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại!'
           )
         );
-        window.location.href = '/login';
+        const loginPath = getClientLoginPath();
+        if (window.location.pathname !== loginPath) {
+          window.location.replace(loginPath);
+        }
       }
 
       return Promise.reject(refreshError);
