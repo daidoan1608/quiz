@@ -9,8 +9,10 @@ import com.fita.vnua.quiz.model.entity.Chapter;
 import com.fita.vnua.quiz.model.entity.Question;
 import com.fita.vnua.quiz.model.entity.UserAnswer;
 import com.fita.vnua.quiz.model.entity.UserExam;
+import com.fita.vnua.quiz.model.entity.UserExamQuestion;
 import com.fita.vnua.quiz.repository.QuestionRepository;
 import com.fita.vnua.quiz.repository.UserAnswerRepository;
+import com.fita.vnua.quiz.repository.UserExamQuestionRepository;
 import com.fita.vnua.quiz.service.mapper.QuestionMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,6 +39,9 @@ class QuestionPracticeServiceTest {
 
     @Mock
     private UserAnswerRepository userAnswerRepository;
+
+    @Mock
+    private UserExamQuestionRepository userExamQuestionRepository;
 
     @Mock
     private QuestionMapper questionMapper;
@@ -136,6 +141,34 @@ class QuestionPracticeServiceTest {
                 .extracting(QuestionDto::getQuestionId)
                 .containsExactly(2L);
         assertThat(total).isEqualTo(1);
+    }
+
+    @Test
+    void smartWrongPracticeIncludesSkippedQuestionsFromSubmittedAttempt() {
+        UUID userId = UUID.randomUUID();
+        Question skipped = question(5L, 10L, QuestionDifficulty.MEDIUM, true, answer(501L, true));
+        UserExam attempt = new UserExam();
+        attempt.setUserExamId(9L);
+        attempt.setStartTime(LocalDateTime.of(2026, 7, 24, 9, 0));
+        attempt.setEndTime(LocalDateTime.of(2026, 7, 24, 9, 30));
+
+        UserExamQuestion ueq = new UserExamQuestion();
+        ueq.setUserExam(attempt);
+        ueq.setQuestion(skipped);
+
+        when(userAnswerRepository.findSubmittedAnswersByUserForPractice(userId, null, null))
+                .thenReturn(List.of());
+        when(userExamQuestionRepository.findSubmittedAttemptQuestionsByUserForPractice(userId, null, null))
+                .thenReturn(List.of(ueq));
+        when(questionMapper.toDto(skipped)).thenReturn(dto(5L));
+
+        List<QuestionDto> result = questionPracticeService.getSmartWrongPracticeQuestions(
+                null, null, 10, "ALL", "recent", userId
+        );
+
+        assertThat(result)
+                .extracting(QuestionDto::getQuestionId)
+                .containsExactly(5L);
     }
 
     private Question question(Long questionId, Long chapterId, QuestionDifficulty difficulty, boolean practiceEnabled, Answer... answers) {

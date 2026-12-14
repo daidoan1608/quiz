@@ -7,8 +7,11 @@ import com.fita.vnua.quiz.model.dto.QuestionDto;
 import com.fita.vnua.quiz.model.entity.Answer;
 import com.fita.vnua.quiz.model.entity.Question;
 import com.fita.vnua.quiz.model.entity.UserAnswer;
+import com.fita.vnua.quiz.model.entity.UserExam;
+import com.fita.vnua.quiz.model.entity.UserExamQuestion;
 import com.fita.vnua.quiz.repository.QuestionRepository;
 import com.fita.vnua.quiz.repository.UserAnswerRepository;
+import com.fita.vnua.quiz.repository.UserExamQuestionRepository;
 import com.fita.vnua.quiz.service.mapper.QuestionMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -33,28 +36,30 @@ import java.util.stream.Collectors;
 public class QuestionPracticeService {
     private final QuestionRepository questionRepository;
     private final UserAnswerRepository userAnswerRepository;
+    private final UserExamQuestionRepository userExamQuestionRepository;
     private final QuestionMapper questionMapper;
     private final QuestionDetailLoader questionDetailLoader;
 
     @Transactional(readOnly = true)
     public List<QuestionDto> getPracticeQuestionsByChapter(Long chapterId, Integer limit, String difficulty, String mode, UUID userId) {
         int safeLimit = normalizeLimit(limit, 50);
-        String normalizedDifficulty = difficulty == null || difficulty.isBlank() || "ALL".equalsIgnoreCase(difficulty)
+        QuestionDifficulty parsedDifficulty = difficulty == null || difficulty.isBlank() || "ALL".equalsIgnoreCase(difficulty)
                 ? null
-                : questionMapper.parseDifficulty(difficulty).name();
+                : questionMapper.parseDifficulty(difficulty);
 
         if ("wrong".equalsIgnoreCase(mode)) {
             requireUser(userId);
+            return buildWrongQuestionStats(userId, null, chapterId, parsedDifficulty).stream()
+                    .sorted(comparatorFor("recent"))
+                    .limit(safeLimit)
+                    .map(WrongQuestionStat::question)
+                    .map(questionMapper::toDto)
+                    .toList();
         }
+        String normalizedDifficulty = parsedDifficulty == null ? null : parsedDifficulty.name();
         List<Question> questions = questionDetailLoader.loadInSameOrder(
                 questionRepository.findPracticeQuestionsByChapterAndDifficulty(chapterId, normalizedDifficulty, safeLimit)
         );
-        if ("wrong".equalsIgnoreCase(mode)) {
-            Set<Long> wrongQuestionIds = findWrongQuestionIds(userId, chapterId);
-            questions = questions.stream()
-                    .filter(question -> wrongQuestionIds.contains(question.getQuestionId()))
-                    .toList();
-        }
         return questions.stream().map(questionMapper::toDto).toList();
     }
 
@@ -111,10 +116,42 @@ public class QuestionPracticeService {
 
         Map<Long, WrongQuestionStat> statsByQuestion = new HashMap<>();
         answersByAttemptQuestion.values().forEach(userAnswers -> recordAttempt(statsByQuestion, userAnswers));
+
+        List<UserExamQuestion> submittedAttemptQuestions = userExamQuestionRepository != null
+                ? userExamQuestionRepository.findSubmittedAttemptQuestionsByUserForPractice(userId, subjectId, chapterId)
+                : Collections.emptyList();
+        if (submittedAttemptQuestions != null) {
+            for (UserExamQuestion attemptQuestion : submittedAttemptQuestions) {
+                Question q = attemptQuestion.getQuestion();
+                UserExam ue = attemptQuestion.getUserExam();
+                if (q == null || ue == null) continue;
+                if (!Boolean.TRUE.equals(q.getPracticeEnabled())) continue;
+                if (difficulty != null && !difficulty.equals(q.getDifficulty())) continue;
+
+                AttemptQuestionKey key = new AttemptQuestionKey(ue.getUserExamId(), q.getQuestionId());
+                if (!answersByAttemptQuestion.containsKey(key)) {
+                    LocalDateTime submittedAt = resolveSubmittedAt(ue);
+                    WrongQuestionStat currentStat = statsByQuestion.computeIfAbsent(
+                            q.getQuestionId(),
+                            id -> new WrongQuestionStat(q)
+                    );
+                    statsByQuestion.put(q.getQuestionId(), currentStat.recordAttempt(submittedAt, true));
+                }
+            }
+        }
+
         return statsByQuestion.values().stream()
                 .filter(stat -> stat.question() != null)
                 .filter(WrongQuestionStat::lastAttemptWrong)
                 .toList();
+    }
+
+    private LocalDateTime resolveSubmittedAt(UserExam userExam) {
+        if (userExam == null) return LocalDateTime.MIN;
+        return Optional.ofNullable(userExam.getEndTime())
+                .orElse(Optional.ofNullable(userExam.getUpdatedAt())
+                        .orElse(Optional.ofNullable(userExam.getStartTime())
+                                .orElse(LocalDateTime.MIN)));
     }
 
     private void recordAttempt(Map<Long, WrongQuestionStat> statsByQuestion, List<UserAnswer> userAnswers) {
@@ -132,9 +169,7 @@ public class QuestionPracticeService {
                 .filter(Objects::nonNull)
                 .map(Answer::getOptionId)
                 .collect(Collectors.toSet());
-        LocalDateTime submittedAt = Optional.ofNullable(userAnswers.get(0).getUserExam().getEndTime())
-                .orElse(Optional.ofNullable(userAnswers.get(0).getUserExam().getUpdatedAt())
-                        .orElse(userAnswers.get(0).getUserExam().getStartTime()));
+        LocalDateTime submittedAt = resolveSubmittedAt(userAnswers.get(0).getUserExam());
         boolean wrong = !correctAnswerIds.equals(chosenAnswerIds);
         WrongQuestionStat currentStat = statsByQuestion.computeIfAbsent(
                 question.getQuestionId(),

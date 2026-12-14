@@ -2,6 +2,7 @@ import React from 'react';
 import { PageContainer } from 'components/common/PageContainer';
 import { PageLoadingState } from 'components/common/PageState';
 import { ChapterPracticeView } from './components/ChapterPracticeView';
+import { FlashcardSessionView } from './components/FlashcardSessionView';
 import { PracticeBreadcrumb } from './components/PracticeBreadcrumb';
 import { PracticeControls } from './components/PracticeControls';
 import { PracticeEmptyState } from './components/PracticeEmptyState';
@@ -35,9 +36,11 @@ export default function ChapterPractice() {
         }))
       }
       onPracticeConfigChange={practice.setPracticeConfig}
+      onPracticeStyleChange={practice.setPracticeStyle}
       onStartPractice={practice.handleStartPractice}
       panelTitle={practice.panelTitle}
       practiceConfig={practice.practiceConfig}
+      practiceStyle={practice.practiceStyle}
       progressPercent={practice.progressPercent}
       questionCount={practice.questions.length}
       texts={practice.texts}
@@ -67,29 +70,37 @@ export default function ChapterPractice() {
       />
     );
   } else if (practice.questions.length) {
-    content = (
-      <ChapterPracticeView
-        confirmedAnswers={practice.confirmedAnswers}
-        currentQuestion={practice.currentQuestion}
-        currentQuestionIndex={practice.currentQuestionIndex}
-        displaySubjectName={practice.displaySubjectName}
-        displayTitle={practice.displayTitle}
-        hasAnswered={practice.hasAnswered}
-        isSubjectPractice={practice.isSubjectPractice}
-        markedQuestions={practice.markedQuestions}
-        onAnswerSelect={practice.handleAnswerSelect}
-        onConfirmMultipleAnswer={practice.handleConfirmMultipleAnswer}
-        onNext={practice.goToNextQuestion}
-        onPrevious={practice.goToPreviousQuestion}
-        onToggleMarkedQuestion={practice.handleToggleMarkedQuestion}
-        questions={practice.questions}
-        selectedAnswers={practice.selectedAnswers}
-        selectedValue={practice.selectedValue}
-        setCurrentQuestionIndex={practice.setCurrentQuestionIndex}
-        texts={practice.texts}
-        visibleAnswers={practice.visibleAnswers}
-      />
-    );
+    content =
+      practice.isSubjectPractice && practice.practiceStyle === 'flashcard' ? (
+        <FlashcardSessionView
+          markedQuestions={practice.markedQuestions}
+          onSwitchToQuiz={() => practice.setPracticeStyle('quiz')}
+          onToggleMarkedQuestion={practice.handleToggleMarkedQuestion}
+          questions={practice.questions}
+        />
+      ) : (
+        <ChapterPracticeView
+          confirmedAnswers={practice.confirmedAnswers}
+          currentQuestion={practice.currentQuestion}
+          currentQuestionIndex={practice.currentQuestionIndex}
+          displaySubjectName={practice.displaySubjectName}
+          displayTitle={practice.displayTitle}
+          hasAnswered={practice.hasAnswered}
+          isSubjectPractice={practice.isSubjectPractice}
+          markedQuestions={practice.markedQuestions}
+          onAnswerSelect={practice.handleAnswerSelect}
+          onConfirmMultipleAnswer={practice.handleConfirmMultipleAnswer}
+          onNext={practice.goToNextQuestion}
+          onPrevious={practice.goToPreviousQuestion}
+          onToggleMarkedQuestion={practice.handleToggleMarkedQuestion}
+          questions={practice.questions}
+          selectedAnswers={practice.selectedAnswers}
+          selectedValue={practice.selectedValue}
+          setCurrentQuestionIndex={practice.setCurrentQuestionIndex}
+          texts={practice.texts}
+          visibleAnswers={practice.visibleAnswers}
+        />
+      );
   }
 
   return (

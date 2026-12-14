@@ -32,6 +32,7 @@ export const useChapterPractice = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [hasRequested, setHasRequested] = useState(false);
   const [wrongPracticeSummary, setWrongPracticeSummary] = useState(null);
+  const [practiceStyle, setPracticeStyle] = useState('quiz');
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -249,7 +250,10 @@ export const useChapterPractice = () => {
   useQuestionKeyboardShortcuts({
     answerCount: visibleAnswers.length,
     canConfirmMultiple,
-    disabled: isLoading || !currentQuestion,
+    disabled:
+      isLoading ||
+      !currentQuestion ||
+      (isSubjectPractice && practiceStyle === 'flashcard'),
     onConfirmMultiple: handleConfirmMultipleAnswer,
     onNext: goToNextQuestion,
     onPrevious: goToPreviousQuestion,
@@ -270,14 +274,16 @@ export const useChapterPractice = () => {
     handleAnswerSelect,
     handleConfirmMultipleAnswer,
     handleStartPractice,
-    handleToggleMarkedQuestion: () =>
-      toggleMarkedQuestion(currentQuestion),
+    handleToggleMarkedQuestion: (questionOverride) =>
+      toggleMarkedQuestion(questionOverride || currentQuestion),
     hasAnswered,
     hasRequested,
     isLoading,
     isSubjectPractice,
     markedQuestions,
     maxQuestionLimit,
+    practiceStyle,
+    setPracticeStyle,
     wrongPracticeSummary,
     navigate,
     panelTitle,

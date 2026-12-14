@@ -6,9 +6,30 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.UUID;
 
 public interface UserExamQuestionRepository extends JpaRepository<UserExamQuestion, Long> {
     List<UserExamQuestion> findByUserExamUserExamIdOrderByPositionAsc(Long userExamId);
+
+    @Query("""
+            SELECT DISTINCT ueq FROM UserExamQuestion ueq
+            JOIN FETCH ueq.userExam ue
+            JOIN FETCH ueq.question q
+            LEFT JOIN FETCH q.answers
+            JOIN FETCH q.chapter c
+            JOIN FETCH c.subject s
+            WHERE ue.user.userId = :userId
+              AND ue.status = 'SUBMITTED'
+              AND q.deleted = false
+              AND (:subjectId IS NULL OR s.subjectId = :subjectId)
+              AND (:chapterId IS NULL OR c.chapterId = :chapterId)
+            ORDER BY ue.endTime DESC, ue.userExamId DESC
+            """)
+    List<UserExamQuestion> findSubmittedAttemptQuestionsByUserForPractice(
+            @Param("userId") UUID userId,
+            @Param("subjectId") Long subjectId,
+            @Param("chapterId") Long chapterId
+    );
 
     @Query("""
             SELECT DISTINCT ueq FROM UserExamQuestion ueq

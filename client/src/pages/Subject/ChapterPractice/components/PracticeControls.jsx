@@ -14,9 +14,11 @@ export const PracticeControls = ({
   maxQuestionLimit,
   onModeChange,
   onPracticeConfigChange,
+  onPracticeStyleChange,
   onStartPractice,
   panelTitle,
   practiceConfig,
+  practiceStyle = 'quiz',
   progressPercent,
   questionCount,
   texts,
@@ -88,36 +90,72 @@ export const PracticeControls = ({
     >
       <div className="space-y-4">
         {isSubjectPractice && (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {SUBJECT_MODE_OPTIONS.map((option) => {
-              const isActive = practiceConfig.mode === option.value;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => onModeChange(option.value)}
-                  className={`aura-option-card ${
-                    isActive ? 'aura-option-card--active' : ''
-                  }`}
-                >
-                  <span
-                    className={`material-symbols-outlined mt-0.5 text-xl ${
-                      isActive ? 'text-primary' : 'text-gray-400'
+          <div className="space-y-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              {SUBJECT_MODE_OPTIONS.map((option) => {
+                const isActive = practiceConfig.mode === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => onModeChange(option.value)}
+                    className={`aura-option-card ${
+                      isActive ? 'aura-option-card--active' : ''
                     }`}
                   >
-                    {option.icon}
-                  </span>
-                  <span>
-                    <span className="block text-base font-black">
-                      {option.label}
+                    <span
+                      className={`material-symbols-outlined mt-0.5 text-xl ${
+                        isActive ? 'text-primary' : 'text-gray-400'
+                      }`}
+                    >
+                      {option.icon}
                     </span>
-                    <span className="mt-1 block text-sm font-medium leading-5 text-gray-500 dark:text-gray-400">
-                      {option.description}
+                    <span>
+                      <span className="block text-base font-black">
+                        {option.label}
+                      </span>
+                      <span className="mt-1 block text-sm font-medium leading-5 text-gray-500 dark:text-gray-400">
+                        {option.description}
+                      </span>
                     </span>
-                  </span>
-                </button>
-              );
-            })}
+                  </button>
+                );
+              })}
+            </div>
+
+            {onPracticeStyleChange && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--aura-border)]/70 bg-[var(--aura-canvas)] px-3.5 py-2.5 dark:bg-gray-800/60">
+                <span className="text-xs font-semibold text-gray-600 dark:text-gray-300">
+                  Hình thức ôn tập:
+                </span>
+                <div className="inline-flex rounded-lg border border-[var(--aura-border)] bg-[var(--aura-surface)] p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => onPracticeStyleChange('quiz')}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
+                      practiceStyle === 'quiz'
+                        ? 'bg-primary text-white shadow-sm'
+                        : 'text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-sm">quiz</span>
+                    Trắc nghiệm
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onPracticeStyleChange('flashcard')}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
+                      practiceStyle === 'flashcard'
+                        ? 'bg-primary text-white shadow-sm'
+                        : 'text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-sm">style</span>
+                    Flashcard
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
