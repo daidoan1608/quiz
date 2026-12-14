@@ -50,6 +50,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
         return SKIPPED_EXACT_PATHS.contains(path)
                 || path.startsWith("/api/v1/otp/")
+                || path.startsWith("/avatars/")
+                || path.startsWith("/questions/")
+                || path.startsWith("/swagger-ui/")
+                || path.startsWith("/v3/api-docs")
                 || path.equals("/actuator/health")
                 || path.startsWith("/actuator/health/");
     }
