@@ -5,6 +5,7 @@ import ReportQuestionButton from 'pages/Subject/components/QuestionPanelShared/R
 import SelectableAnswerList from 'pages/Subject/components/QuestionPanelShared/SelectableAnswerList';
 
 export const QuestionPanel = ({
+  panelRef,
   texts,
   question,
   questionIndex,
@@ -15,6 +16,7 @@ export const QuestionPanel = ({
   onNext,
 }) => (
     <QuestionPanelShell
+      containerRef={panelRef}
       footerLabels={{
         previous: texts.previousQuestion || "Câu trước",
         next: texts.nextQuestion || "Câu tiếp theo",

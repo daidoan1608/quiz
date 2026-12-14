@@ -1,17 +1,39 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 
 const formatTimePart = (value) => value.toString().padStart(2, "0");
 
+const computeRemaining = (endTimeRef, fallbackSeconds) => {
+  if (endTimeRef?.current) {
+    return Math.max(0, Math.floor((endTimeRef.current - Date.now()) / 1000));
+  }
+  return Math.max(0, fallbackSeconds ?? 0);
+};
+
 export const SubmitConfirmDialog = ({
   answeredCount,
+  endTimeRef,
+  initialTimeLeft = 0,
   totalQuestions,
-  hours,
   isSubmitting = false,
-  minutes,
-  seconds,
   onCancel,
   onSubmit,
 }) => {
+  const [remainingSeconds, setRemainingSeconds] = useState(() =>
+    computeRemaining(endTimeRef, initialTimeLeft)
+  );
+
+  useEffect(() => {
+    setRemainingSeconds(computeRemaining(endTimeRef, initialTimeLeft));
+    if (!endTimeRef?.current) return undefined;
+    const timerId = setInterval(() => {
+      setRemainingSeconds(computeRemaining(endTimeRef, initialTimeLeft));
+    }, 1000);
+    return () => clearInterval(timerId);
+  }, [endTimeRef, initialTimeLeft]);
+
+  const hours = Math.floor(remainingSeconds / 3600);
+  const minutes = Math.floor((remainingSeconds % 3600) / 60);
+  const seconds = remainingSeconds % 60;
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";

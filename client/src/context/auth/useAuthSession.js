@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { appMessage } from 'utils/appMessage';
 import { accountApi } from 'api/services/accountApi';
 import { authApi } from 'api/services/authApi';
@@ -15,6 +15,16 @@ import {
 export const useAuthSession = () => {
   const [authState, setAuthState] = useState(AUTH_EMPTY_STATE);
   const [loading, setLoading] = useState(true);
+  const logoutTimeoutRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (logoutTimeoutRef.current) {
+        window.clearTimeout(logoutTimeoutRef.current);
+        logoutTimeoutRef.current = null;
+      }
+    };
+  }, []);
 
   const clearSessionState = useCallback(() => {
     clearAuthStorage();
@@ -56,6 +66,12 @@ export const useAuthSession = () => {
 
   const login = useCallback(
     (userId, fullNameValue, avatarUrlValue) => {
+      if (logoutTimeoutRef.current) {
+        window.clearTimeout(logoutTimeoutRef.current);
+        logoutTimeoutRef.current = null;
+      }
+      clearExplicitLogoutMark();
+
       const userData =
         typeof userId === 'object'
           ? userId
@@ -102,6 +118,10 @@ export const useAuthSession = () => {
   }, []);
 
   const logout = useCallback(async () => {
+    if (logoutTimeoutRef.current) {
+      window.clearTimeout(logoutTimeoutRef.current);
+      logoutTimeoutRef.current = null;
+    }
     markExplicitLogout();
     try {
       await authApi.logout();
@@ -111,19 +131,31 @@ export const useAuthSession = () => {
 
     clearSessionState();
     appMessage.success('Đăng xuất thành công!');
-    window.setTimeout(() => {
+    logoutTimeoutRef.current = window.setTimeout(() => {
       clearExplicitLogoutMark();
+      logoutTimeoutRef.current = null;
     }, 1500);
   }, [clearSessionState]);
 
-  return {
-    ...authState,
-    loading,
-    login,
-    logout,
-    markHasPassword,
-    updateAvatar,
-    updateFullName,
-  };
+  return useMemo(
+    () => ({
+      ...authState,
+      loading,
+      login,
+      logout,
+      markHasPassword,
+      updateAvatar,
+      updateFullName,
+    }),
+    [
+      authState,
+      loading,
+      login,
+      logout,
+      markHasPassword,
+      updateAvatar,
+      updateFullName,
+    ]
+  );
 };
 

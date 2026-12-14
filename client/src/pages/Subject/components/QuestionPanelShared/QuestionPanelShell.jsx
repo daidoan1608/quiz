@@ -3,6 +3,7 @@ import KeyboardShortcutHint from './KeyboardShortcutHint';
 
 export default function QuestionPanelShell({
   children,
+  containerRef,
   footerLabels,
   isNextDisabled,
   isPreviousDisabled,
@@ -11,7 +12,10 @@ export default function QuestionPanelShell({
   showMarkShortcut = false,
 }) {
   return (
-    <section className="aura-surface-panel col-span-12 flex min-h-[520px] min-w-0 flex-col rounded-2xl lg:col-span-6">
+    <section
+      ref={containerRef}
+      className="aura-surface-panel col-span-12 flex min-h-[520px] min-w-0 flex-col rounded-2xl lg:col-span-6"
+    >
       <div className="min-w-0 flex-grow p-6">{children}</div>
       <div className="flex items-center justify-between gap-2 border-t border-gray-200 p-4 dark:border-gray-700">
         <button

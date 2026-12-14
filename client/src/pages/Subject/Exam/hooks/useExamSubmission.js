@@ -7,6 +7,7 @@ import { buildUserAnswerDtos } from '../utils/buildUserAnswerDtos';
 
 export const useExamSubmission = ({
   duration,
+  endTimeRef,
   examDraftKey,
   examId,
   hasUnansweredQuestions,
@@ -19,7 +20,6 @@ export const useExamSubmission = ({
   setUserExamId,
   startTime,
   subjectId,
-  timeLeft,
   userExamId,
   userId,
 }) => {
@@ -33,6 +33,7 @@ export const useExamSubmission = ({
     setIsSubmitting(true);
     setIsSubmitConfirmOpen(false);
 
+    let submittedSuccessfully = false;
     try {
       await flushPendingSaves();
 
@@ -46,11 +47,15 @@ export const useExamSubmission = ({
           });
 
       if (response.status === 200) {
+        submittedSuccessfully = true;
         setUserExamId(null);
         accountApi.invalidateOverviewCache(userId);
         if (examDraftKey) removeStorageItem(examDraftKey);
         appMessage.success('Nộp bài thành công!');
         const submittedUserExamId = response.data.data.userExamId;
+        const liveRemaining = endTimeRef?.current
+          ? Math.max(0, Math.floor((endTimeRef.current - Date.now()) / 1000))
+          : 0;
         navigate(
           `/subjects/${subjectId}/exams/${examId}/result?userExamId=${submittedUserExamId}`,
           {
@@ -58,11 +63,13 @@ export const useExamSubmission = ({
               examId,
               subjectId,
               userExamId: submittedUserExamId,
-              timeTaken: Math.max(0, (duration || 0) * 60 - (timeLeft || 0)),
+              timeTaken: Math.max(0, (duration || 0) * 60 - liveRemaining),
               totalQuestions: questions.length,
             },
           }
         );
+      } else {
+        appMessage.error('Lỗi khi nộp bài.');
       }
     } catch (error) {
       console.error('Lỗi nộp bài:', error);
@@ -71,11 +78,15 @@ export const useExamSubmission = ({
           ? 'Phiên đăng nhập hết hạn.'
           : 'Lỗi khi nộp bài.'
       );
-      isSubmittingRef.current = false;
-      setIsSubmitting(false);
+    } finally {
+      if (!submittedSuccessfully) {
+        isSubmittingRef.current = false;
+        setIsSubmitting(false);
+      }
     }
   }, [
     duration,
+    endTimeRef,
     examDraftKey,
     examId,
     flushPendingSaves,
@@ -87,7 +98,6 @@ export const useExamSubmission = ({
     setUserExamId,
     startTime,
     subjectId,
-    timeLeft,
     userExamId,
     userId,
   ]);

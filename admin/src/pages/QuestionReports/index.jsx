@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Button,
@@ -60,8 +60,10 @@ export default function QuestionReportsPage() {
   const [statusFilter, setStatusFilter] = useState("OPEN");
   const [reasonFilter, setReasonFilter] = useState(undefined);
   const [keyword, setKeyword] = useState("");
+  const [debouncedKeyword, setDebouncedKeyword] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
+  const reportsRequestIdRef = useRef(0);
 
   const [reviewModal, setReviewModal] = useState({
     open: false,
@@ -71,34 +73,61 @@ export default function QuestionReportsPage() {
     submitting: false,
   });
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedKeyword(keyword);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [keyword]);
+
+  const loadSummary = useCallback(async () => {
     try {
-      const [pageData, summaryData] = await Promise.all([
-        questionReportApi.getReports({
-          status: statusFilter === "ALL" ? undefined : statusFilter,
-          reason: reasonFilter,
-          keyword,
-          page: page - 1,
-          size: pageSize,
-        }),
-        questionReportApi.getSummary(),
-      ]);
-      setReports(Array.isArray(pageData?.content) ? pageData.content : []);
-      setTotal(Number(pageData?.totalElements || 0));
+      const summaryData = await questionReportApi.getSummary();
       setSummary(summaryData || { open: 0, resolved: 0, rejected: 0, total: 0 });
     } catch (error) {
+      // Keep previous summary on transient errors; report list handles main error toast.
+    }
+  }, []);
+
+  const loadReports = useCallback(async (keywordOverride) => {
+    const requestId = ++reportsRequestIdRef.current;
+    const effectiveKeyword = keywordOverride !== undefined ? keywordOverride : debouncedKeyword;
+    setLoading(true);
+    try {
+      const pageData = await questionReportApi.getReports({
+        status: statusFilter === "ALL" ? undefined : statusFilter,
+        reason: reasonFilter,
+        keyword: effectiveKeyword,
+        page: page - 1,
+        size: pageSize,
+      });
+      if (requestId !== reportsRequestIdRef.current) return;
+      setReports(Array.isArray(pageData?.content) ? pageData.content : []);
+      setTotal(Number(pageData?.totalElements || 0));
+    } catch (error) {
+      if (requestId !== reportsRequestIdRef.current) return;
       appMessage.error(getApiErrorMessage(error, "Không thể tải danh sách báo lỗi câu hỏi."));
     } finally {
-      setLoading(false);
+      if (requestId === reportsRequestIdRef.current) {
+        setLoading(false);
+      }
     }
-  }, [keyword, page, pageSize, reasonFilter, statusFilter]);
+  }, [debouncedKeyword, page, pageSize, reasonFilter, statusFilter]);
+
+  const loadData = useCallback(() => {
+    loadReports(keyword);
+    loadSummary();
+  }, [keyword, loadReports, loadSummary]);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    loadReports();
+  }, [loadReports]);
 
-  const openReviewModal = (report, nextStatus) => {
+  useEffect(() => {
+    loadSummary();
+  }, [loadSummary]);
+
+  const openReviewModal = useCallback((report, nextStatus) => {
     setReviewModal({
       open: true,
       report,
@@ -106,7 +135,7 @@ export default function QuestionReportsPage() {
       adminNote: report.adminNote || "",
       submitting: false,
     });
-  };
+  }, []);
 
   const handleConfirmReview = async () => {
     if (!reviewModal.report || reviewModal.submitting) return;
@@ -131,7 +160,7 @@ export default function QuestionReportsPage() {
     }
   };
 
-  const columns = [
+  const columns = useMemo(() => [
     {
       title: "Câu hỏi",
       dataIndex: "questionContent",
@@ -251,7 +280,7 @@ export default function QuestionReportsPage() {
         </Space>
       ),
     },
-  ];
+  ], [navigate, openReviewModal]);
 
   return (
     <div style={{ padding: 24 }}>
@@ -331,7 +360,10 @@ export default function QuestionReportsPage() {
               setKeyword(event.target.value);
               setPage(1);
             }}
-            onSearch={() => loadData()}
+            onSearch={(value) => {
+              setDebouncedKeyword(value);
+              loadReports(value);
+            }}
           />
         </Space>
 

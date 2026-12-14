@@ -14,17 +14,18 @@ export const ExamAttemptView = ({
   confirmSubmitExam,
   currentQuestion,
   currentQuestionIndex,
+  endTimeRef,
   goToNextQuestion,
   goToPreviousQuestion,
   handleAnswerSelect,
-  hours,
+  initialTimeLeft,
+  isDraftReady,
   isSubmitConfirmOpen,
   isSubmitting,
-  minutes,
   navigate,
   progressPercent,
+  questionPanelRef,
   questions,
-  seconds,
   selectedAnswers,
   setCurrentQuestionIndex,
   requestSubmitExam,
@@ -61,13 +62,14 @@ export const ExamAttemptView = ({
             />
             <CountdownCard
               texts={texts}
-              hours={hours}
-              minutes={minutes}
-              seconds={seconds}
+              endTimeRef={endTimeRef}
+              initialTimeLeft={initialTimeLeft}
+              isDraftReady={isDraftReady}
             />
           </aside>
 
           <QuestionPanel
+            panelRef={questionPanelRef}
             texts={texts}
             question={currentQuestion}
             questionIndex={currentQuestionIndex}
@@ -93,10 +95,9 @@ export const ExamAttemptView = ({
     {isSubmitConfirmOpen && (
       <SubmitConfirmDialog
         answeredCount={answeredCount}
+        endTimeRef={endTimeRef}
+        initialTimeLeft={initialTimeLeft}
         totalQuestions={questions.length}
-        hours={hours}
-        minutes={minutes}
-        seconds={seconds}
         isSubmitting={isSubmitting}
         onCancel={closeSubmitConfirm}
         onSubmit={confirmSubmitExam}

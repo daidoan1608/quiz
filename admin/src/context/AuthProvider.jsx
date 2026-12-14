@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   clearAuthStorage,
@@ -39,11 +39,22 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [capabilities, setCapabilities] = useState(normalizeCapabilities());
   const [loading, setLoading] = useState(true);
+  const logoutTimeoutRef = useRef(null);
 
-  const applyCapabilities = (currentUser) => {
+  const applyCapabilities = useCallback((currentUser) => {
     const nextCapabilities = normalizeCapabilities(currentUser?.capabilities);
     setCapabilities(nextCapabilities);
-  };
+    return nextCapabilities;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (logoutTimeoutRef.current) {
+        window.clearTimeout(logoutTimeoutRef.current);
+        logoutTimeoutRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -54,7 +65,7 @@ export const AuthProvider = ({ children }) => {
         try {
           response = await publicAxios.get("/auth/me");
         } catch (error) {
-          if (error?.response?.status === 401 && !hasCachedSession()) {
+          if (error?.response?.status !== 401 || !hasCachedSession()) {
             return;
           }
           await publicAxios.post("/auth/refresh");
@@ -62,17 +73,21 @@ export const AuthProvider = ({ children }) => {
         }
         const currentUser = response?.data?.data;
         if (!mounted || !currentUser?.userId) return;
-        if (!isAdminUser(currentUser)) {
+        const nextCapabilities = normalizeCapabilities(currentUser?.capabilities);
+        const nextCanMenu = (menu) => policyCanMenu(currentUser, nextCapabilities, menu);
+        const firstAllowedPath = getFirstAllowedAdminPath(currentUser, nextCanMenu);
+        if (!isAdminUser(currentUser) || !firstAllowedPath) {
           await publicAxios.post("/auth/logout").catch(() => {});
           clearAuthStorage();
           if (!mounted) return;
           setIsLoggedIn(false);
           setUser(null);
+          setCapabilities(normalizeCapabilities());
           return;
         }
 
         cacheAdminUser(currentUser);
-        applyCapabilities(currentUser);
+        setCapabilities(nextCapabilities);
         setIsLoggedIn(true);
         setUser(currentUser);
       } catch (error) {
@@ -92,26 +107,31 @@ export const AuthProvider = ({ children }) => {
     };
   }, []);
 
-  const login = (userId, role, username, fullName) => {
+  const login = useCallback((userId, role, username, fullName) => {
+    if (logoutTimeoutRef.current) {
+      window.clearTimeout(logoutTimeoutRef.current);
+      logoutTimeoutRef.current = null;
+    }
+    setExplicitLogoutInProgress(false);
+
     const userData =
       typeof userId === "object" ? userId : { userId, role, username, fullName };
 
     if (!isAdminUser(userData)) {
+      publicAxios.post("/auth/logout").catch(() => {});
       clearAuthStorage();
       setIsLoggedIn(false);
       setUser(null);
+      setCapabilities(normalizeCapabilities());
       appMessage.error("Tài khoản người dùng không có quyền truy cập trang quản trị!");
       return false;
     }
 
-    cacheAdminUser(userData);
-    setIsLoggedIn(true);
-    setUser(userData);
-    applyCapabilities(userData);
     const nextCapabilities = normalizeCapabilities(userData?.capabilities);
     const nextCanMenu = (menu) => policyCanMenu(userData, nextCapabilities, menu);
     const firstAllowedPath = getFirstAllowedAdminPath(userData, nextCanMenu);
     if (!firstAllowedPath) {
+      publicAxios.post("/auth/logout").catch(() => {});
       clearAuthStorage();
       setIsLoggedIn(false);
       setUser(null);
@@ -119,11 +139,20 @@ export const AuthProvider = ({ children }) => {
       appMessage.error("Tài khoản MOD chưa được gán quyền truy cập trang quản trị.");
       return false;
     }
+
+    cacheAdminUser(userData);
+    setIsLoggedIn(true);
+    setUser(userData);
+    setCapabilities(nextCapabilities);
     navigate(firstAllowedPath, { replace: true });
     return true;
-  };
+  }, [navigate]);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
+    if (logoutTimeoutRef.current) {
+      window.clearTimeout(logoutTimeoutRef.current);
+      logoutTimeoutRef.current = null;
+    }
     setExplicitLogoutInProgress(true);
     try {
       await publicAxios.post("/auth/logout");
@@ -136,16 +165,19 @@ export const AuthProvider = ({ children }) => {
       setCapabilities(normalizeCapabilities());
       appMessage.success("Đăng xuất thành công!");
       navigate("/login", { replace: true });
-      window.setTimeout(() => setExplicitLogoutInProgress(false), 1000);
+      logoutTimeoutRef.current = window.setTimeout(() => {
+        setExplicitLogoutInProgress(false);
+        logoutTimeoutRef.current = null;
+      }, 1000);
     }
-  };
+  }, [navigate]);
 
-  const clearSession = () => {
+  const clearSession = useCallback(() => {
     clearAuthStorage();
     setIsLoggedIn(false);
     setUser(null);
     setCapabilities(normalizeCapabilities());
-  };
+  }, []);
 
   const canMenu = useCallback((menu) => {
     return policyCanMenu(user, capabilities, menu);

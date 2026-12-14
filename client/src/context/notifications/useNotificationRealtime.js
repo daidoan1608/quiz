@@ -44,14 +44,17 @@ export const useNotificationRealtime = ({
             }
           },
           onStompError: (frame) => {
+            if (cancelled) return;
             setRealtimeConnected(false);
             console.error('STOMP error:', frame.headers?.message || frame.body);
           },
           onWebSocketClose: () => {
+            if (cancelled) return;
             setRealtimeConnected(false);
             fetchUnreadCount();
           },
           onWebSocketError: () => {
+            if (cancelled) return;
             setRealtimeConnected(false);
           },
         });

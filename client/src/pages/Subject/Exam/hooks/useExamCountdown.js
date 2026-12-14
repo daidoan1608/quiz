@@ -4,7 +4,6 @@ export const useExamCountdown = ({
   endTimeRef,
   handleSubmitRef,
   isDraftReady,
-  setTimeLeft,
   timeLeft,
 }) => {
   const hasTimer = timeLeft !== null;
@@ -15,13 +14,12 @@ export const useExamCountdown = ({
     let timerId = null;
     let hasTriggeredTimeoutSubmit = false;
 
-    const syncRemainingTime = () => {
+    const checkTimeout = () => {
       if (!endTimeRef.current) return;
       const remaining = Math.max(
         0,
         Math.floor((endTimeRef.current - Date.now()) / 1000)
       );
-      setTimeLeft(remaining);
       if (remaining <= 0 && !hasTriggeredTimeoutSubmit) {
         hasTriggeredTimeoutSubmit = true;
         if (timerId) {
@@ -34,12 +32,12 @@ export const useExamCountdown = ({
 
     const handleVisibilityOrFocus = () => {
       if (document.visibilityState === 'visible') {
-        syncRemainingTime();
+        checkTimeout();
       }
     };
 
-    syncRemainingTime();
-    timerId = setInterval(syncRemainingTime, 1000);
+    checkTimeout();
+    timerId = setInterval(checkTimeout, 1000);
     document.addEventListener('visibilitychange', handleVisibilityOrFocus);
     window.addEventListener('focus', handleVisibilityOrFocus);
 
@@ -48,5 +46,5 @@ export const useExamCountdown = ({
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
       window.removeEventListener('focus', handleVisibilityOrFocus);
     };
-  }, [endTimeRef, handleSubmitRef, hasTimer, isDraftReady, setTimeLeft]);
+  }, [endTimeRef, handleSubmitRef, hasTimer, isDraftReady]);
 };

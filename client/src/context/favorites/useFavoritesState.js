@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import { classifyApiError, getApiErrorMessage } from 'api/http/apiError';
 import { appMessage } from 'utils/appMessage';
 import { favoriteApi } from 'api/services/favoriteApi';
@@ -90,13 +90,16 @@ export const useFavoritesState = () => {
     [addFavorite, favorites, removeFavorite]
   );
 
-  return {
-    error,
-    favorites,
-    loading,
-    reloadFavorites: loadFavorites,
-    setFavorites,
-    toggleFavorite,
-  };
+  return useMemo(
+    () => ({
+      error,
+      favorites,
+      loading,
+      reloadFavorites: loadFavorites,
+      setFavorites,
+      toggleFavorite,
+    }),
+    [error, favorites, loadFavorites, loading, toggleFavorite]
+  );
 };
 

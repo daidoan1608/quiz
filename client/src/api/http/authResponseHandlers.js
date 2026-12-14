@@ -42,6 +42,8 @@ export const handleForbiddenResponse = (error) => {
 export const createUnauthorizedRetryHandler =
   ({ authAxios, publicAxios, refreshQueue }) =>
   async (error, originalRequest) => {
+    originalRequest._retry = true;
+
     if (refreshQueue.isRefreshing) {
       return refreshQueue
         .enqueueRequest()
@@ -49,7 +51,6 @@ export const createUnauthorizedRetryHandler =
         .catch((queueError) => Promise.reject(queueError));
     }
 
-    originalRequest._retry = true;
     refreshQueue.setRefreshing(true);
 
     try {

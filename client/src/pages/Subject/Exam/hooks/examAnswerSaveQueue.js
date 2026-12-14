@@ -9,7 +9,7 @@ export const createExamAnswerSaveQueue = (onError = () => {}) => {
       .then(
         () => failedSaves.delete(key),
         (error) => {
-          failedSaves.set(key, error);
+          failedSaves.set(key, { save, error });
           onError(error);
         }
       );
@@ -18,7 +18,18 @@ export const createExamAnswerSaveQueue = (onError = () => {}) => {
   const flush = async () => {
     await queue;
     if (failedSaves.size > 0) {
-      throw failedSaves.values().next().value;
+      const pendingRetries = Array.from(failedSaves.entries());
+      for (const [key, entry] of pendingRetries) {
+        try {
+          await entry.save();
+          failedSaves.delete(key);
+        } catch (retryError) {
+          failedSaves.set(key, { save: entry.save, error: retryError });
+        }
+      }
+    }
+    if (failedSaves.size > 0) {
+      throw failedSaves.values().next().value.error;
     }
   };
 

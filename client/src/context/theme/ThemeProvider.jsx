@@ -1,4 +1,11 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { applyThemeToDom } from './applyThemeToDom';
 import { getInitialColorTheme, getInitialMode } from './themeStorage';
 
@@ -14,21 +21,24 @@ export const ThemeProvider = ({ children }) => {
     return () => clearTimeout(timer);
   }, [mode, colorTheme]);
 
-  const toggleTheme = () => {
+  const toggleTheme = useCallback(() => {
     setMode((prev) => (prev === 'light' ? 'dark' : 'light'));
-  };
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      theme: mode,
+      toggleTheme,
+      mode,
+      setMode,
+      colorTheme,
+      setColorTheme,
+    }),
+    [colorTheme, mode, toggleTheme]
+  );
 
   return (
-    <ThemeContext.Provider
-      value={{
-        theme: mode,
-        toggleTheme,
-        mode,
-        setMode,
-        colorTheme,
-        setColorTheme,
-      }}
-    >
+    <ThemeContext.Provider value={value}>
       {children}
     </ThemeContext.Provider>
   );

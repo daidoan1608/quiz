@@ -44,6 +44,7 @@ export const useExamAttempt = () => {
   } = state;
 
   const endTimeRef = useRef(null);
+  const questionPanelRef = useRef(null);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -175,6 +176,7 @@ export const useExamAttempt = () => {
     requestSubmitExam,
   } = useExamSubmission({
     duration,
+    endTimeRef,
     examDraftKey,
     examId,
     flushPendingSaves,
@@ -187,7 +189,6 @@ export const useExamAttempt = () => {
     setUserExamId,
     startTime,
     subjectId,
-    timeLeft,
     userExamId,
     userId,
   });
@@ -196,7 +197,6 @@ export const useExamAttempt = () => {
     endTimeRef,
     handleSubmitRef,
     isDraftReady,
-    setTimeLeft,
     timeLeft,
   });
 
@@ -242,7 +242,9 @@ export const useExamAttempt = () => {
   });
 
   useEffect(() => {
-    typesetMath();
+    if (questionPanelRef.current) {
+      typesetMath(questionPanelRef.current);
+    }
   }, [currentQuestionIndex, questions]);
 
   return {
@@ -251,16 +253,20 @@ export const useExamAttempt = () => {
     confirmSubmitExam,
     currentQuestion,
     currentQuestionIndex,
+    endTimeRef,
     goToNextQuestion,
     goToPreviousQuestion,
     handleAnswerSelect,
     hours,
+    initialTimeLeft: timeLeft,
+    isDraftReady,
     isLoading,
     isSubmitting,
     isSubmitConfirmOpen,
     loadError,
     minutes,
     navigate,
+    questionPanelRef,
     requestSubmitExam,
     progressPercent,
     questions,

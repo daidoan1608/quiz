@@ -45,10 +45,13 @@ export const useLanguageValue = () => {
 
   const texts = useMemo(() => createTextsProxy(translate), [translate]);
 
-  return {
-    language,
-    t,
-    texts,
-    toggleLanguage,
-  };
+  return useMemo(
+    () => ({
+      language,
+      t,
+      texts,
+      toggleLanguage,
+    }),
+    [language, t, texts, toggleLanguage]
+  );
 };
