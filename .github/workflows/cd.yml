@@ -87,13 +87,18 @@ jobs:
             # 4. Dang nhap GHCR va keo image da duoc GitHub Actions build san
             echo "[INFO] Dang nhap GitHub Container Registry va tai images moi nhat..."
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_ACTOR" --password-stdin
-            docker compose --env-file server/.env.production -f docker-compose.yml pull
+            docker compose --env-file server/.env.production -f docker-compose.yml --profile monitoring pull --ignore-buildable
+            docker compose --env-file server/.env.production -f docker-compose.yml --profile monitoring build chatops
             
-            # 5. Khoi dong lai he thong container (Zero-build tren VPS)
+            # 5. Khoi dong lai he thong container (Zero-build cho backend/FE tren VPS)
             echo "[INFO] Khoi dong lai he thong container..."
-            docker compose --env-file server/.env.production -f docker-compose.yml up -d --remove-orphans
+            docker compose --env-file server/.env.production -f docker-compose.yml --profile monitoring up -d --no-build --remove-orphans
             
-            # 6. Don dep image cu khong su dung
+            # 6. Reload Nginx de lam moi DNS/IP noi bo cua cac container vua recreate
+            echo "[INFO] Dang reload Nginx..."
+            docker exec quiz-nginx-1 nginx -s reload || true
+            
+            # 7. Don dep image cu khong su dung
             echo "[INFO] Dang don dep Docker images cu..."
             docker image prune -f
             

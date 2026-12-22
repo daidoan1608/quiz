@@ -108,16 +108,16 @@ jobs:
 
       - name: Prepare Mock Env Files for Validation
         run: |
-          cp server/.env.example server/.env.local
-          cp server/.env.example server/.env.production
+          cp .env.example .env
+          cp .env.example server/.env.production
 
       - name: Validate docker-compose.local.yml
         run: |
-          docker compose --env-file server/.env.local -f docker-compose.local.yml config --quiet
+          docker compose --env-file .env -f docker-compose.local.yml --profile monitoring config --quiet
 
       - name: Validate docker-compose.yml
         run: |
-          docker compose --env-file server/.env.production -f docker-compose.yml config --quiet
+          docker compose --env-file server/.env.production -f docker-compose.yml --profile monitoring config --quiet
 
   # ====================================================================
   # 5. Build & Push Docker Images to GitHub Container Registry (ghcr.io)
