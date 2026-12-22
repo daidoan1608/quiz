@@ -62,12 +62,32 @@ export const useDocumentsManager = () => {
           message.error("Vui lòng chọn file tài liệu");
           return;
         }
-        const formData = new FormData();
-        formData.append("title", values.title);
-        formData.append("description", values.description || "");
-        formData.append("active", values.active ?? true);
-        formData.append("file", selectedFile);
-        await documentApi.create(formData);
+        const signatureData = await documentApi.requestUploadSignature({
+          originalFilename: selectedFile.name,
+          fileSize: selectedFile.size,
+        });
+
+        if (signatureData?.enabled && signatureData?.uploadUrl) {
+          const uploaded = await documentApi.uploadDirectlyToCloudinary(
+            selectedFile,
+            signatureData
+          );
+          await documentApi.completeDirectUpload({
+            title: values.title,
+            description: values.description || "",
+            active: values.active ?? true,
+            originalFilename: selectedFile.name,
+            fileUrl: uploaded.secure_url,
+            fileSize: uploaded.bytes || selectedFile.size,
+          });
+        } else {
+          const formData = new FormData();
+          formData.append("title", values.title);
+          formData.append("description", values.description || "");
+          formData.append("active", values.active ?? true);
+          formData.append("file", selectedFile);
+          await documentApi.create(formData);
+        }
         message.success("Đã tải tài liệu lên");
       }
       setModalOpen(false);

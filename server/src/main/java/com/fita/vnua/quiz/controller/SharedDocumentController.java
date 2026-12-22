@@ -1,12 +1,17 @@
 package com.fita.vnua.quiz.controller;
 
+import com.fita.vnua.quiz.model.dto.request.CompleteDocumentUploadRequest;
+import com.fita.vnua.quiz.model.dto.request.DocumentUploadSignatureRequest;
 import com.fita.vnua.quiz.model.dto.response.ApiResponse;
+import com.fita.vnua.quiz.model.dto.response.DocumentUploadSignatureResponse;
 import com.fita.vnua.quiz.model.dto.response.SharedDocumentResponse;
 import com.fita.vnua.quiz.model.entity.SharedDocument;
 import com.fita.vnua.quiz.service.SharedDocumentService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -15,6 +20,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,6 +28,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.util.UriUtils;
 
 import java.io.IOException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -55,6 +62,11 @@ public class SharedDocumentController {
     @GetMapping("/public/documents/{id}/download")
     public ResponseEntity<Resource> downloadDocument(@PathVariable Long id) throws IOException {
         SharedDocument document = documentService.getDownloadableDocument(id);
+        if (documentService.isExternalDocument(document)) {
+            return ResponseEntity.status(HttpStatus.FOUND)
+                    .location(URI.create(document.getStoredFilename().trim()))
+                    .build();
+        }
         Resource resource = documentService.loadFile(document);
         String filename = UriUtils.encode(document.getOriginalFilename(), StandardCharsets.UTF_8);
 
@@ -69,6 +81,22 @@ public class SharedDocumentController {
     public ResponseEntity<ApiResponse<List<SharedDocumentResponse>>> getAdminDocuments() {
         return ResponseEntity.ok(
                 ApiResponse.success("Lấy danh sách tài liệu quản trị thành công", documentService.getAdminDocuments()));
+    }
+
+    @PostMapping("/admin/documents/upload-signature")
+    @PreAuthorize("@adminCapabilityService.hasPermission(principal, 'DOCUMENT', 'CREATE', 'GLOBAL', null)")
+    public ResponseEntity<ApiResponse<DocumentUploadSignatureResponse>> createUploadSignature(
+            @Valid @RequestBody DocumentUploadSignatureRequest request) {
+        return ResponseEntity.ok(ApiResponse.success("Tạo chữ ký upload tài liệu thành công",
+                documentService.createUploadSignature(request)));
+    }
+
+    @PostMapping("/admin/documents/complete-upload")
+    @PreAuthorize("@adminCapabilityService.hasPermission(principal, 'DOCUMENT', 'CREATE', 'GLOBAL', null)")
+    public ResponseEntity<ApiResponse<SharedDocumentResponse>> completeDirectUpload(
+            @Valid @RequestBody CompleteDocumentUploadRequest request) {
+        return ResponseEntity.ok(ApiResponse.success("Tải tài liệu lên thành công",
+                documentService.completeDirectUpload(request)));
     }
 
     @PostMapping(value = "/admin/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

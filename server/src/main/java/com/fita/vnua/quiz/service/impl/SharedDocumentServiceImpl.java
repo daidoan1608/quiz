@@ -1,11 +1,17 @@
 package com.fita.vnua.quiz.service.impl;
 
+import com.cloudinary.Cloudinary;
+import com.cloudinary.utils.ObjectUtils;
 import com.fita.vnua.quiz.exception.CustomApiException;
+import com.fita.vnua.quiz.model.dto.request.CompleteDocumentUploadRequest;
+import com.fita.vnua.quiz.model.dto.request.DocumentUploadSignatureRequest;
+import com.fita.vnua.quiz.model.dto.response.DocumentUploadSignatureResponse;
 import com.fita.vnua.quiz.model.dto.response.SharedDocumentResponse;
 import com.fita.vnua.quiz.model.entity.SharedDocument;
 import com.fita.vnua.quiz.repository.SharedDocumentRepository;
 import com.fita.vnua.quiz.service.SharedDocumentService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -21,12 +27,15 @@ import java.net.MalformedURLException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -57,6 +66,21 @@ public class SharedDocumentServiceImpl implements SharedDocumentService {
     @Value("${document.max-file-size-bytes:26214400}")
     private long documentMaxFileSizeBytes;
 
+    @Value("${cloudinary.enabled:false}")
+    private boolean cloudinaryEnabled;
+
+    @Value("${cloudinary.cloud-name:}")
+    private String cloudinaryCloudName;
+
+    @Value("${cloudinary.api-key:}")
+    private String cloudinaryApiKey;
+
+    @Value("${cloudinary.api-secret:}")
+    private String cloudinaryApiSecret;
+
+    @Value("${cloudinary.folder:quiz}")
+    private String cloudinaryFolder;
+
     @Override
     public List<SharedDocumentResponse> getPublicDocuments() {
         return repository.findByActiveTrueOrderByCreatedAtDesc().stream()
@@ -69,6 +93,93 @@ public class SharedDocumentServiceImpl implements SharedDocumentService {
         return repository.findAllByOrderByCreatedAtDesc().stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    @Override
+    public DocumentUploadSignatureResponse createUploadSignature(DocumentUploadSignatureRequest request) {
+        if (request == null || !StringUtils.hasText(request.getOriginalFilename())) {
+            throw new CustomApiException("Vui lòng chọn file tài liệu", HttpStatus.BAD_REQUEST);
+        }
+        if (request.getFileSize() == null || request.getFileSize() <= 0) {
+            throw new CustomApiException("File tài liệu không hợp lệ", HttpStatus.BAD_REQUEST);
+        }
+        if (request.getFileSize() > documentMaxFileSizeBytes) {
+            throw new CustomApiException("File tài liệu vượt quá dung lượng cho phép", HttpStatus.BAD_REQUEST);
+        }
+
+        String originalFilename = Paths.get(request.getOriginalFilename()).getFileName().toString();
+        String extension = getSafeExtension(originalFilename);
+
+        if (!isCloudinaryConfigured()) {
+            return DocumentUploadSignatureResponse.builder()
+                    .enabled(false)
+                    .build();
+        }
+
+        long timestamp = Instant.now().getEpochSecond();
+        String normalizedBaseFolder = StringUtils.hasText(cloudinaryFolder)
+                ? cloudinaryFolder.replaceAll("^/+|/+$", "")
+                : "quiz";
+        String targetFolder = normalizedBaseFolder + "/documents";
+        String publicId = UUID.randomUUID() + "." + extension;
+
+        Map<String, Object> paramsToSign = new HashMap<>();
+        paramsToSign.put("folder", targetFolder);
+        paramsToSign.put("public_id", publicId);
+        paramsToSign.put("timestamp", timestamp);
+
+        String signature = buildCloudinaryClient().apiSignRequest(paramsToSign, cloudinaryApiSecret);
+        String uploadUrl = "https://api.cloudinary.com/v1_1/" + cloudinaryCloudName.trim() + "/raw/upload";
+
+        return DocumentUploadSignatureResponse.builder()
+                .enabled(true)
+                .uploadUrl(uploadUrl)
+                .apiKey(cloudinaryApiKey.trim())
+                .timestamp(timestamp)
+                .signature(signature)
+                .folder(targetFolder)
+                .publicId(publicId)
+                .resourceType("raw")
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public SharedDocumentResponse completeDirectUpload(CompleteDocumentUploadRequest request) {
+        if (request == null || !StringUtils.hasText(request.getTitle())) {
+            throw new CustomApiException("Tiêu đề tài liệu là bắt buộc", HttpStatus.BAD_REQUEST);
+        }
+        if (!StringUtils.hasText(request.getOriginalFilename()) || !StringUtils.hasText(request.getFileUrl())) {
+            throw new CustomApiException("Thông tin file tài liệu không hợp lệ", HttpStatus.BAD_REQUEST);
+        }
+        if (request.getFileSize() == null || request.getFileSize() <= 0 || request.getFileSize() > documentMaxFileSizeBytes) {
+            throw new CustomApiException("File tài liệu vượt quá dung lượng cho phép", HttpStatus.BAD_REQUEST);
+        }
+        if (!isCloudinaryConfigured()) {
+            throw new CustomApiException("Lưu trữ Cloudinary chưa được cấu hình", HttpStatus.SERVICE_UNAVAILABLE);
+        }
+
+        String fileUrl = request.getFileUrl().trim();
+        String expectedPrefix = "https://res.cloudinary.com/" + cloudinaryCloudName.trim() + "/raw/upload/";
+        if (!fileUrl.startsWith(expectedPrefix) || fileUrl.length() > 255) {
+            throw new CustomApiException("Đường dẫn tài liệu Cloudinary không hợp lệ", HttpStatus.BAD_REQUEST);
+        }
+
+        String originalFilename = Paths.get(request.getOriginalFilename()).getFileName().toString();
+        String extension = getSafeExtension(originalFilename);
+        String contentType = getContentTypeForExtension(extension);
+
+        SharedDocument document = SharedDocument.builder()
+                .title(request.getTitle().trim())
+                .description(StringUtils.hasText(request.getDescription()) ? request.getDescription().trim() : null)
+                .originalFilename(originalFilename)
+                .storedFilename(fileUrl)
+                .contentType(contentType)
+                .fileSize(request.getFileSize())
+                .active(!Boolean.FALSE.equals(request.getActive()))
+                .build();
+
+        return toResponse(repository.save(document));
     }
 
     @Override
@@ -135,9 +246,13 @@ public class SharedDocumentServiceImpl implements SharedDocumentService {
     public void delete(Long id) throws IOException {
         SharedDocument document = repository.findById(id)
                 .orElseThrow(() -> new CustomApiException("Không tìm thấy tài liệu", HttpStatus.NOT_FOUND));
-        Path filePath = uploadRoot().resolve(document.getStoredFilename()).normalize();
-        if (filePath.startsWith(uploadRoot())) {
-            Files.deleteIfExists(filePath);
+        if (isExternalDocument(document)) {
+            deleteFromCloudinary(document.getStoredFilename());
+        } else {
+            Path filePath = uploadRoot().resolve(document.getStoredFilename()).normalize();
+            if (filePath.startsWith(uploadRoot())) {
+                Files.deleteIfExists(filePath);
+            }
         }
         repository.delete(document);
     }
@@ -150,6 +265,15 @@ public class SharedDocumentServiceImpl implements SharedDocumentService {
             throw new CustomApiException("Tài liệu hiện không khả dụng", HttpStatus.NOT_FOUND);
         }
         return document;
+    }
+
+    @Override
+    public boolean isExternalDocument(SharedDocument document) {
+        if (document == null || !StringUtils.hasText(document.getStoredFilename())) {
+            return false;
+        }
+        String stored = document.getStoredFilename().trim().toLowerCase(Locale.ROOT);
+        return stored.startsWith("https://") || stored.startsWith("http://");
     }
 
     @Override
@@ -235,5 +359,41 @@ public class SharedDocumentServiceImpl implements SharedDocumentService {
 
     private Path uploadRoot() {
         return Paths.get(documentUploadDir).toAbsolutePath().normalize();
+    }
+
+    private boolean isCloudinaryConfigured() {
+        return cloudinaryEnabled
+                && StringUtils.hasText(cloudinaryCloudName)
+                && StringUtils.hasText(cloudinaryApiKey)
+                && StringUtils.hasText(cloudinaryApiSecret);
+    }
+
+    private Cloudinary buildCloudinaryClient() {
+        return new Cloudinary(ObjectUtils.asMap(
+                "cloud_name", cloudinaryCloudName.trim(),
+                "api_key", cloudinaryApiKey.trim(),
+                "api_secret", cloudinaryApiSecret.trim(),
+                "secure", true
+        ));
+    }
+
+    private void deleteFromCloudinary(String fileUrl) {
+        if (!isCloudinaryConfigured() || !StringUtils.hasText(fileUrl)) {
+            return;
+        }
+        int markerIndex = fileUrl.indexOf("/raw/upload/");
+        if (markerIndex < 0) {
+            return;
+        }
+        String path = fileUrl.substring(markerIndex + "/raw/upload/".length());
+        String publicId = path.replaceFirst("^v\\d+/", "");
+        if (!StringUtils.hasText(publicId)) {
+            return;
+        }
+        try {
+            buildCloudinaryClient().uploader().destroy(publicId, ObjectUtils.asMap("resource_type", "raw"));
+        } catch (Exception e) {
+            log.warn("Failed to delete Cloudinary raw document {}: {}", publicId, e.getMessage());
+        }
     }
 }
