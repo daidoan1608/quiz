@@ -141,7 +141,7 @@ export default function AiExplanationBlock({
     return (
       <div
         ref={contentRef}
-        className="ai-explanation-content min-w-0 break-words overflow-x-auto space-y-1.5 text-sm leading-relaxed text-gray-800 dark:text-gray-200"
+        className="ai-explanation-content min-w-0 break-words overflow-x-auto overflow-y-hidden py-1 -my-1 space-y-1.5 text-sm leading-relaxed text-gray-800 dark:text-gray-200"
         dangerouslySetInnerHTML={{ __html: formattedHtml }}
       />
     );

@@ -27,7 +27,7 @@ export default function QuestionReviewCard({
             <div className="flex min-w-0 gap-2 flex-wrap">
               <span className="shrink-0">Câu {index + 1}:</span>
               <div
-                className="min-w-0 flex-1 break-words overflow-x-auto"
+                className="min-w-0 flex-1 break-words overflow-x-auto overflow-y-hidden py-1 -my-1"
                 dangerouslySetInnerHTML={{
                   __html: parseMarkdown(question.content),
                 }}
