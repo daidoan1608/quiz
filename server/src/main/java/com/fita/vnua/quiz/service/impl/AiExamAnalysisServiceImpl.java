@@ -52,7 +52,7 @@ public class AiExamAnalysisServiceImpl implements AiExamAnalysisService {
         }
 
         // 1. Kiểm tra bài thi tồn tại và quyền truy cập
-        UserExam userExam = userExamRepository.findById(userExamId)
+        UserExam userExam = userExamRepository.findByIdWithExamSubjectAndUser(userExamId)
                 .orElseThrow(() -> new CustomApiException("NOT_FOUND",
                         "Không tìm thấy kết quả bài thi với ID: " + userExamId, HttpStatus.NOT_FOUND));
 

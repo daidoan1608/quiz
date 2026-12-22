@@ -109,7 +109,7 @@ class AiExamAnalysisServiceImplTest {
 
     @Test
     void analyzeExamResult_WhenExamNotFound_ThrowsNotFound() {
-        when(userExamRepository.findById(999L)).thenReturn(Optional.empty());
+        when(userExamRepository.findByIdWithExamSubjectAndUser(999L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> aiExamAnalysisService.analyzeExamResult(999L, testUser))
                 .isInstanceOf(CustomApiException.class)
@@ -120,7 +120,7 @@ class AiExamAnalysisServiceImplTest {
 
     @Test
     void analyzeExamResult_WhenCached_ReturnsCachedResponse() {
-        when(userExamRepository.findById(100L)).thenReturn(Optional.of(testUserExam));
+        when(userExamRepository.findByIdWithExamSubjectAndUser(100L)).thenReturn(Optional.of(testUserExam));
         when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
 
         String cachedJson = """
@@ -150,7 +150,7 @@ class AiExamAnalysisServiceImplTest {
 
     @Test
     void analyzeExamResult_WhenNotCached_CallsAiAndCaches() {
-        when(userExamRepository.findById(100L)).thenReturn(Optional.of(testUserExam));
+        when(userExamRepository.findByIdWithExamSubjectAndUser(100L)).thenReturn(Optional.of(testUserExam));
         when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
         when(valueOperations.get("ai:exam-analysis:ue:100")).thenReturn(null);
         when(rateLimiter.allow(anyString(), anyInt(), any(Duration.class))).thenReturn(true);
@@ -205,7 +205,7 @@ class AiExamAnalysisServiceImplTest {
 
     @Test
     void analyzeExamResult_WhenSnapshotExists_UsesSnapshotQuestions() {
-        when(userExamRepository.findById(100L)).thenReturn(Optional.of(testUserExam));
+        when(userExamRepository.findByIdWithExamSubjectAndUser(100L)).thenReturn(Optional.of(testUserExam));
         when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
         when(valueOperations.get("ai:exam-analysis:ue:100")).thenReturn(null);
         when(rateLimiter.allow(anyString(), anyInt(), any(Duration.class))).thenReturn(true);

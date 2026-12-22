@@ -105,7 +105,10 @@ public class AiQuestionGeneratorServiceImpl implements AiQuestionGeneratorServic
         boolean shouldSave = Boolean.TRUE.equals(saveToDatabase);
         Chapter chapter = null;
         if (chapterId != null) {
-            chapter = chapterRepository.findById(chapterId)
+            chapter = chapterRepository.findByIdWithSubject(chapterId)
+                    .filter(c -> !Boolean.TRUE.equals(c.getDeleted())
+                            && c.getSubject() != null
+                            && !Boolean.TRUE.equals(c.getSubject().getDeleted()))
                     .orElseThrow(() -> new CustomApiException("NOT_FOUND", "Không tìm thấy chương với ID: " + chapterId,
                             HttpStatus.NOT_FOUND));
         } else if (shouldSave) {

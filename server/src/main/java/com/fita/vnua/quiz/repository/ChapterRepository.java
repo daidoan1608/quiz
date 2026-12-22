@@ -10,6 +10,9 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ChapterRepository extends JpaRepository<Chapter, Long> {
+    @Query("SELECT c FROM Chapter c JOIN FETCH c.subject WHERE c.chapterId = :chapterId")
+    Optional<Chapter> findByIdWithSubject(@Param("chapterId") Long chapterId);
+
     @Query("SELECT c FROM Chapter c JOIN FETCH c.subject WHERE c.deleted = false")
     List<Chapter> findByDeletedFalse();
 

@@ -84,7 +84,7 @@ public class OpenAiCompatibleClient implements AiClient {
         requestBody.put("model", model);
         requestBody.put("messages", messages);
         requestBody.put("temperature", 0.3);
-        requestBody.put("max_tokens", 2048);
+        requestBody.put("max_tokens", 4096);
 
         try {
             String rawResponse = restClient.post()

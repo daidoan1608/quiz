@@ -32,7 +32,9 @@ import java.util.function.Consumer;
 public class GeminiAiClient implements AiClient {
 
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
-    private static final Duration READ_TIMEOUT = Duration.ofSeconds(60);
+    private static final Duration READ_TIMEOUT = Duration.ofSeconds(90);
+    private static final int MAX_TRANSIENT_RETRIES = 2;
+    private static final long INITIAL_RETRY_BACKOFF_MS = 1000L;
 
     private final AiProperties aiProperties;
     private final ObjectMapper objectMapper;
@@ -71,32 +73,37 @@ public class GeminiAiClient implements AiClient {
         String apiKey = requireApiKey();
         String url = String.format("%s/models/%s:generateContent?key=%s", resolveBaseUrl(), resolveModel(), apiKey);
 
-        Map<String, Object> requestBody = buildRequestBody(systemPrompt, userPrompt, true);
+        boolean includeThinking = true;
+        int attempt = 0;
 
-        try {
-            return executeGenerate(url, requestBody);
-        } catch (RestClientResponseException e) {
-            if (shouldRetryWithoutThinkingConfig(e.getStatusCode().value(), e.getResponseBodyAsString(), requestBody)) {
-                log.warn("Gemini model {} rejected thinkingConfig, retrying without it.", resolveModel());
-                try {
-                    return executeGenerate(url, buildRequestBody(systemPrompt, userPrompt, false));
-                } catch (RestClientResponseException retryEx) {
-                    throw mapHttpError(retryEx.getStatusCode().value(), retryEx.getResponseBodyAsString());
-                } catch (CustomApiException retryCustom) {
-                    throw retryCustom;
-                } catch (Exception retryEx) {
-                    log.error("Error retrying Gemini API: {}", retryEx.getMessage(), retryEx);
-                    throw new CustomApiException("AI_SERVICE_ERROR", "Không thể kết nối đến AI service: " + retryEx.getMessage(),
-                            HttpStatus.BAD_GATEWAY);
+        while (true) {
+            Map<String, Object> requestBody = buildRequestBody(systemPrompt, userPrompt, includeThinking);
+            try {
+                return executeGenerate(url, requestBody);
+            } catch (RestClientResponseException e) {
+                int status = e.getStatusCode().value();
+                String body = e.getResponseBodyAsString();
+                if (includeThinking && shouldRetryWithoutThinkingConfig(status, body, requestBody)) {
+                    log.warn("Gemini model {} rejected thinkingConfig, retrying without it.", resolveModel());
+                    includeThinking = false;
+                    continue;
                 }
+                if (isTransientStatus(status) && attempt < MAX_TRANSIENT_RETRIES) {
+                    attempt++;
+                    long delayMs = INITIAL_RETRY_BACKOFF_MS * attempt;
+                    log.warn("Gemini API returned transient HTTP {} (attempt {}/{}), retrying in {}ms...",
+                            status, attempt, MAX_TRANSIENT_RETRIES, delayMs);
+                    sleepBeforeRetry(delayMs);
+                    continue;
+                }
+                throw mapHttpError(status, body);
+            } catch (CustomApiException e) {
+                throw e;
+            } catch (Exception e) {
+                log.error("Error calling Gemini API: {}", e.getMessage(), e);
+                throw new CustomApiException("AI_SERVICE_ERROR", "Không thể kết nối đến AI service: " + e.getMessage(),
+                        HttpStatus.BAD_GATEWAY);
             }
-            throw mapHttpError(e.getStatusCode().value(), e.getResponseBodyAsString());
-        } catch (CustomApiException e) {
-            throw e;
-        } catch (Exception e) {
-            log.error("Error calling Gemini API: {}", e.getMessage(), e);
-            throw new CustomApiException("AI_SERVICE_ERROR", "Không thể kết nối đến AI service: " + e.getMessage(),
-                    HttpStatus.BAD_GATEWAY);
         }
     }
 
@@ -227,7 +234,7 @@ public class GeminiAiClient implements AiClient {
         int maxOutputTokens = aiProperties.getGemini().getMaxOutputTokens() != null
                 && aiProperties.getGemini().getMaxOutputTokens() > 0
                 ? aiProperties.getGemini().getMaxOutputTokens()
-                : 2048;
+                : 8192;
 
         Map<String, Object> generationConfig = new HashMap<>();
         generationConfig.put("temperature", 0.3);
@@ -279,12 +286,31 @@ public class GeminiAiClient implements AiClient {
         return lower.contains("thinking") || lower.contains("unknown name");
     }
 
+    private boolean isTransientStatus(int statusCode) {
+        return statusCode == 502 || statusCode == 503 || statusCode == 504;
+    }
+
+    private void sleepBeforeRetry(long delayMs) {
+        try {
+            Thread.sleep(delayMs);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            throw new CustomApiException("AI_SERVICE_ERROR", "Yêu cầu đến AI service bị gián đoạn.",
+                    HttpStatus.BAD_GATEWAY);
+        }
+    }
+
     private CustomApiException mapHttpError(int statusCode, String responseBody) {
         log.error("Gemini API returned error: HTTP {} - {}", statusCode, responseBody);
         if (statusCode == 429) {
             return new CustomApiException("AI_RATE_LIMIT",
                     "Dịch vụ Google Gemini đang hết hạn mức hoặc quá tải. Vui lòng thử lại sau.",
                     HttpStatus.TOO_MANY_REQUESTS);
+        }
+        if (statusCode == 503) {
+            return new CustomApiException("AI_OVERLOADED",
+                    "Dịch vụ Google Gemini hiện đang quá tải tạm thời. Vui lòng thử lại sau ít giây.",
+                    HttpStatus.SERVICE_UNAVAILABLE);
         }
         return new CustomApiException("AI_SERVICE_ERROR", "Google Gemini API phản hồi lỗi: " + statusCode,
                 HttpStatus.BAD_GATEWAY);
