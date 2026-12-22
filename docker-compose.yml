@@ -14,6 +14,8 @@ services:
     mem_limit: 2g
     env_file:
       - .env
+    volumes:
+      - uploads-data:/app/uploads
     expose:
       - "${SERVER_PORT:?SERVER_PORT is required in .env}"
     healthcheck:
@@ -281,6 +283,7 @@ services:
 volumes:
   db-data:
   redis-data:
+  uploads-data:
   prometheus-data:
   grafana-data:
   alertmanager-data:

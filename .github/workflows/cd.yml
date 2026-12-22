@@ -51,6 +51,7 @@ jobs:
         uses: appleboy/ssh-action@v1.0.3
         env:
           PROD_ENV_FILE: ${{ secrets.PROD_ENV_FILE }}
+          GEMINI_MODEL_OVERRIDE: ${{ vars.GEMINI_MODEL }}
           TARGET_DIR: ${{ secrets.TARGET_DIR || '/opt/quiz' }}
           GHCR_ACTOR: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -59,7 +60,7 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: ${{ secrets.SSH_PORT || 22 }}
-          envs: PROD_ENV_FILE,TARGET_DIR,GHCR_ACTOR,GHCR_TOKEN
+          envs: PROD_ENV_FILE,GEMINI_MODEL_OVERRIDE,TARGET_DIR,GHCR_ACTOR,GHCR_TOKEN
           script: |
             set -euo pipefail
             echo "=== BAT DAU TRIEN KHAI QUIZ PRODUCTION TREN VPS ==="
@@ -80,12 +81,20 @@ jobs:
             # 2. Inject toan bo bien moi truong tu GitHub Secret vao file tren VPS
             echo "[INFO] Dang inject bien moi truong vao server/.env.production..."
             printf "%s\n" "$PROD_ENV_FILE" > server/.env.production
+            if [ -n "${GEMINI_MODEL_OVERRIDE:-}" ]; then
+              echo "[INFO] Ghi de GEMINI_MODEL=$GEMINI_MODEL_OVERRIDE tu GitHub Actions Variable..."
+              if grep -q '^GEMINI_MODEL=' server/.env.production; then
+                sed -i "s|^GEMINI_MODEL=.*|GEMINI_MODEL=${GEMINI_MODEL_OVERRIDE}|" server/.env.production
+              else
+                echo "GEMINI_MODEL=${GEMINI_MODEL_OVERRIDE}" >> server/.env.production
+              fi
+            fi
             cp server/.env.production .env
             
-            # 3. Dang nhap GHCR va keo 3 image ung dung da duoc GitHub Actions build san
-            echo "[INFO] Dang nhap GitHub Container Registry va tai images moi nhat (backend, user, admin)..."
+            # 3. Dang nhap GHCR va keo image backend moi nhat (FE duoc Vercel tu build & deploy)
+            echo "[INFO] Dang nhap GitHub Container Registry va tai image backend moi nhat..."
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_ACTOR" --password-stdin
-            docker compose --env-file server/.env.production -f docker-compose.yml pull backend user admin
+            docker compose --env-file server/.env.production -f docker-compose.yml pull backend
             
             # Chi build lai chatops neu chua co image hoac thu muc monitoring/chatops co thay doi
             if ! docker image inspect quiz-chatops >/dev/null 2>&1 || { [ -n "$PREV_COMMIT" ] && ! git diff --quiet "$PREV_COMMIT" HEAD -- monitoring/chatops; }; then

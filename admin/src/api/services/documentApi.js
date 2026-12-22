@@ -14,6 +14,7 @@ export const documentApi = {
     return authAxios
       .post('/admin/documents', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 120000,
       })
       .then((response) => getResponseData(response, null));
   },

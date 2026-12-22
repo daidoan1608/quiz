@@ -37,63 +37,8 @@ jobs:
           mvn -B package -DskipTests
 
   # ====================================================================
-  # 2. Client Web CI: Install & Build React User Client
-  # ====================================================================
-  frontend-client-ci:
-    name: Frontend Client (React + Vite)
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-          cache-dependency-path: client/package-lock.json
-
-      - name: Install Client Dependencies
-        run: |
-          cd client
-          npm ci
-
-      - name: Build Client Project
-        run: |
-          cd client
-          npm run build
-
-  # ====================================================================
-  # 3. Admin Web CI: Install & Build React Admin Client
-  # ====================================================================
-  frontend-admin-ci:
-    name: Frontend Admin (React + Vite)
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-          cache-dependency-path: admin/package-lock.json
-
-      - name: Install Admin Dependencies
-        run: |
-          cd admin
-          npm ci
-
-      - name: Build Admin Project
-        run: |
-          cd admin
-          npm run build
-
-  # ====================================================================
-  # 4. Docker Validation: Check Syntax & Configurations
+  # 2. Docker Validation: Check Syntax & Configurations
+  # (Frontend Client & Admin duoc build va deploy tu dong boi Vercel)
   # ====================================================================
   docker-validation:
     name: Docker Compose Validation
@@ -117,32 +62,16 @@ jobs:
           docker compose --env-file server/.env.production -f docker-compose.yml --profile monitoring config --quiet
 
   # ====================================================================
-  # 5. Build & Push Docker Images to GHCR (chay song song + GHA cache rieng theo scope)
+  # 3. Build & Push Backend Docker Image to GHCR
   # ====================================================================
   build-and-push-images:
-    name: Build & Push ${{ matrix.name }} Image to GHCR
-    needs: [backend-ci, frontend-client-ci, frontend-admin-ci, docker-validation]
+    name: Build & Push Backend Image to GHCR
+    needs: [backend-ci, docker-validation]
     if: github.ref == 'refs/heads/production' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
-    strategy:
-      fail-fast: true
-      matrix:
-        include:
-          - name: Backend
-            context: ./server
-            image: quiz-backend
-            scope: backend
-          - name: Frontend Client
-            context: ./client
-            image: quiz-client
-            scope: client
-          - name: Frontend Admin
-            context: ./admin
-            image: quiz-admin
-            scope: admin
 
     steps:
       - name: Checkout Code
@@ -161,14 +90,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and Push ${{ matrix.name }} Image
+      - name: Build and Push Backend Image
         uses: docker/build-push-action@v5
         with:
-          context: ${{ matrix.context }}
+          context: ./server
           push: true
           tags: |
-            ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:production
-            ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:latest
-          cache-from: type=gha,scope=${{ matrix.scope }}
-          cache-to: type=gha,scope=${{ matrix.scope }},mode=max
+            ${{ env.IMAGE_PREFIX }}/quiz-backend:production
+            ${{ env.IMAGE_PREFIX }}/quiz-backend:latest
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
 
