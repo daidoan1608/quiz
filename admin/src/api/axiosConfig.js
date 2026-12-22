@@ -10,6 +10,7 @@ const config = {
   timeout: 20000,
   headers: {
     "Content-Type": "application/json",
+    "X-App-Client": "admin",
   },
   withCredentials: true,
   xsrfCookieName: "XSRF-TOKEN",

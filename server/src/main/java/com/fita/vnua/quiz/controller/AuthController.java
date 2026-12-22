@@ -11,6 +11,7 @@ import com.fita.vnua.quiz.security.CustomUserDetailsService;
 import com.fita.vnua.quiz.security.JwtTokenUtil;
 import com.fita.vnua.quiz.service.AuditLogService;
 import com.fita.vnua.quiz.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -49,7 +50,10 @@ public class AuthController {
 
     @PostMapping("/login")
     @Operation(summary = "API đăng nhập (Trả về HttpOnly Cookie)")
-    public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest loginRequest) {
+    public ResponseEntity<ApiResponse<AuthResponse>> login(
+            @Valid @RequestBody LoginRequest loginRequest,
+            HttpServletRequest request
+    ) {
         try {
             customUserDetailsService.ensurePasswordConfigured(loginRequest.getUsername());
             Authentication authentication = authenticationManager.authenticate(
@@ -64,7 +68,8 @@ public class AuthController {
                     "Đăng nhập thành công"
             );
             boolean rememberMe = !Boolean.FALSE.equals(loginRequest.getRememberMe());
-            return buildAuthenticatedResponse("Đăng nhập thành công", userDetails, rememberMe);
+            boolean adminScope = jwtTokenUtil.isAdminClientRequest(request);
+            return buildAuthenticatedResponse("Đăng nhập thành công", userDetails, rememberMe, adminScope);
         } catch (DisabledException e) {
             log.warn("Login rejected for disabled account identifier={}", maskIdentifier(loginRequest.getUsername()));
             auditLogService.recordSecurityEvent(
@@ -121,10 +126,11 @@ public class AuthController {
 
     @PostMapping("/refresh")
     @Operation(summary = "API lấy lại access token (Dùng Cookie RefreshToken)")
-    public ResponseEntity<ApiResponse<Object>> refreshAccessToken(
-            @CookieValue(name = "refreshToken", required = false) String refreshToken,
-            @CookieValue(name = "rememberMe", required = false) String rememberMeCookie
-    ) {
+    public ResponseEntity<ApiResponse<Object>> refreshAccessToken(HttpServletRequest request) {
+        boolean adminScope = jwtTokenUtil.isAdminClientRequest(request);
+        String refreshToken = jwtTokenUtil.getRefreshTokenFromCookies(request);
+        String rememberMeCookie = jwtTokenUtil.getRememberMeFromCookies(request);
+
         if (refreshToken == null || refreshToken.isBlank()) {
             throw new CustomApiException("Phiên đăng nhập không hợp lệ hoặc đã hết hạn", HttpStatus.UNAUTHORIZED);
         }
@@ -132,10 +138,10 @@ public class AuthController {
         UUID refreshTokenId = parseRefreshToken(refreshToken);
         boolean rememberMe = "1".equals(rememberMeCookie);
         RefreshTokenResult tokenResult = authService.refreshTokens(refreshTokenId, rememberMe);
-        ResponseCookie newAccessCookie = jwtTokenUtil.generateAccessJwtCookie(tokenResult.accessToken(), rememberMe);
-        ResponseCookie newRefreshCookie = jwtTokenUtil.generateRefreshJwtCookie(tokenResult.refreshToken(), rememberMe);
-        ResponseCookie legacyCleanRefreshCookie = jwtTokenUtil.getCleanLegacyRefreshJwtCookie();
-        ResponseCookie rememberCookie = jwtTokenUtil.generateRememberMeCookie(rememberMe);
+        ResponseCookie newAccessCookie = jwtTokenUtil.generateAccessJwtCookie(tokenResult.accessToken(), rememberMe, adminScope);
+        ResponseCookie newRefreshCookie = jwtTokenUtil.generateRefreshJwtCookie(tokenResult.refreshToken(), rememberMe, adminScope);
+        ResponseCookie legacyCleanRefreshCookie = jwtTokenUtil.getCleanLegacyRefreshJwtCookie(adminScope);
+        ResponseCookie rememberCookie = jwtTokenUtil.generateRememberMeCookie(rememberMe, adminScope);
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, newAccessCookie.toString())
@@ -147,17 +153,17 @@ public class AuthController {
 
     @PostMapping("/logout")
     @Operation(summary = "API đăng xuất (Xóa Cookie)")
-    public ResponseEntity<ApiResponse<Object>> logout(
-            @CookieValue(name = "refreshToken", defaultValue = "") String refreshToken
-    ) {
-        if (!refreshToken.isBlank()) {
+    public ResponseEntity<ApiResponse<Object>> logout(HttpServletRequest request) {
+        boolean adminScope = jwtTokenUtil.isAdminClientRequest(request);
+        String refreshToken = jwtTokenUtil.getRefreshTokenFromCookies(request);
+        if (refreshToken != null && !refreshToken.isBlank()) {
             authService.revokeRefreshToken(parseRefreshToken(refreshToken));
         }
 
-        ResponseCookie cleanAccess = jwtTokenUtil.getCleanJwtCookie();
-        ResponseCookie cleanRefresh = jwtTokenUtil.getCleanRefreshJwtCookie();
-        ResponseCookie legacyCleanRefresh = jwtTokenUtil.getCleanLegacyRefreshJwtCookie();
-        ResponseCookie cleanRememberMe = jwtTokenUtil.getCleanRememberMeCookie();
+        ResponseCookie cleanAccess = jwtTokenUtil.getCleanJwtCookie(adminScope);
+        ResponseCookie cleanRefresh = jwtTokenUtil.getCleanRefreshJwtCookie(adminScope);
+        ResponseCookie legacyCleanRefresh = jwtTokenUtil.getCleanLegacyRefreshJwtCookie(adminScope);
+        ResponseCookie cleanRememberMe = jwtTokenUtil.getCleanRememberMeCookie(adminScope);
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cleanAccess.toString())
@@ -184,14 +190,18 @@ public class AuthController {
 
     @PostMapping("/google")
     @Operation(summary = "API đăng nhập bằng Google (Nhận Google ID Token, Trả về HttpOnly Cookie)")
-    public ResponseEntity<ApiResponse<AuthResponse>> loginWithGoogle(@RequestBody Map<String, String> body) throws Exception {
+    public ResponseEntity<ApiResponse<AuthResponse>> loginWithGoogle(
+            @RequestBody Map<String, String> body,
+            HttpServletRequest request
+    ) throws Exception {
         String idToken = body == null ? null : body.get("idToken");
         if (idToken == null || idToken.isBlank()) {
             throw new CustomApiException("Google ID token không được để trống", HttpStatus.BAD_REQUEST);
         }
         UserDetails userDetails = authService.authenticateGoogleToken(idToken);
         auditLogService.recordSecurityEvent("GOOGLE_LOGIN_SUCCESS", "google", "Đăng nhập bằng Google thành công");
-        return buildAuthenticatedResponse("Đăng nhập bằng Google thành công", userDetails, true);
+        boolean adminScope = jwtTokenUtil.isAdminClientRequest(request);
+        return buildAuthenticatedResponse("Đăng nhập bằng Google thành công", userDetails, true, adminScope);
     }
 
     private UUID parseRefreshToken(String refreshToken) {
@@ -205,14 +215,15 @@ public class AuthController {
     private ResponseEntity<ApiResponse<AuthResponse>> buildAuthenticatedResponse(
             String message,
             UserDetails userDetails,
-            boolean rememberMe
+            boolean rememberMe,
+            boolean adminScope
     ) {
         String accessToken = authService.generateAccessToken(userDetails);
         String refreshTokenUUID = authService.generateRefreshToken(userDetails, rememberMe);
-        ResponseCookie accessCookie = jwtTokenUtil.generateAccessJwtCookie(accessToken, rememberMe);
-        ResponseCookie refreshCookie = jwtTokenUtil.generateRefreshJwtCookie(refreshTokenUUID, rememberMe);
-        ResponseCookie legacyCleanRefreshCookie = jwtTokenUtil.getCleanLegacyRefreshJwtCookie();
-        ResponseCookie rememberMeCookie = jwtTokenUtil.generateRememberMeCookie(rememberMe);
+        ResponseCookie accessCookie = jwtTokenUtil.generateAccessJwtCookie(accessToken, rememberMe, adminScope);
+        ResponseCookie refreshCookie = jwtTokenUtil.generateRefreshJwtCookie(refreshTokenUUID, rememberMe, adminScope);
+        ResponseCookie legacyCleanRefreshCookie = jwtTokenUtil.getCleanLegacyRefreshJwtCookie(adminScope);
+        ResponseCookie rememberMeCookie = jwtTokenUtil.generateRememberMeCookie(rememberMe, adminScope);
         AuthResponse authResponse = authService.createAuthResponse(userDetails);
 
         return ResponseEntity.ok()

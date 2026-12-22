@@ -12,6 +12,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.WebUtils;
 
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.*;
@@ -42,9 +43,15 @@ public class JwtTokenUtil {
     @Value("${app.cookie.refresh-path:/api/v1/auth}")
     private String refreshCookiePath;
 
-    private final String ACCESS_TOKEN_COOKIE_NAME = "accessToken";
-    private final String REFRESH_TOKEN_COOKIE_NAME = "refreshToken";
-    private final String REMEMBER_ME_COOKIE_NAME = "rememberMe";
+    private static final String ACCESS_TOKEN_COOKIE_NAME = "accessToken";
+    private static final String REFRESH_TOKEN_COOKIE_NAME = "refreshToken";
+    private static final String REMEMBER_ME_COOKIE_NAME = "rememberMe";
+
+    private static final String ADMIN_ACCESS_TOKEN_COOKIE_NAME = "adminAccessToken";
+    private static final String ADMIN_REFRESH_TOKEN_COOKIE_NAME = "adminRefreshToken";
+    private static final String ADMIN_REMEMBER_ME_COOKIE_NAME = "adminRememberMe";
+
+    public static final String APP_CLIENT_HEADER = "X-App-Client";
 
     private volatile Key cachedSigningKey;
     private volatile String cachedSecret;
@@ -154,14 +161,57 @@ public class JwtTokenUtil {
     // --- PHẦN SỬA ĐỔI: DÙNG BIẾN CONFIG THAY VÌ HARDCODE ---
 
     /**
+     * Xác định request xuất phát từ ứng dụng Quản trị (Admin) hay ứng dụng Client thường.
+     * Ưu tiên header X-App-Client, sau đó fallback sang host của Origin / Referer (admin.*).
+     */
+    public boolean isAdminClientRequest(HttpServletRequest request) {
+        if (request == null) {
+            return false;
+        }
+        String appClient = request.getHeader(APP_CLIENT_HEADER);
+        if (appClient != null && !appClient.isBlank()) {
+            return "admin".equalsIgnoreCase(appClient.trim());
+        }
+        return isAdminOrigin(request.getHeader("Origin")) || isAdminOrigin(request.getHeader("Referer"));
+    }
+
+    private boolean isAdminOrigin(String urlValue) {
+        if (urlValue == null || urlValue.isBlank()) {
+            return false;
+        }
+        try {
+            String host = URI.create(urlValue.trim()).getHost();
+            return host != null && host.toLowerCase(Locale.ROOT).startsWith("admin.");
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private String resolveAccessCookieName(boolean adminScope) {
+        return adminScope ? ADMIN_ACCESS_TOKEN_COOKIE_NAME : ACCESS_TOKEN_COOKIE_NAME;
+    }
+
+    private String resolveRefreshCookieName(boolean adminScope) {
+        return adminScope ? ADMIN_REFRESH_TOKEN_COOKIE_NAME : REFRESH_TOKEN_COOKIE_NAME;
+    }
+
+    private String resolveRememberMeCookieName(boolean adminScope) {
+        return adminScope ? ADMIN_REMEMBER_ME_COOKIE_NAME : REMEMBER_ME_COOKIE_NAME;
+    }
+
+    /**
      * Tạo HttpOnly Cookie chứa Access Token
      */
     public ResponseCookie generateAccessJwtCookie(String token) {
-        return generateAccessJwtCookie(token, true);
+        return generateAccessJwtCookie(token, true, false);
     }
 
     public ResponseCookie generateAccessJwtCookie(String token, boolean persistent) {
-        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(ACCESS_TOKEN_COOKIE_NAME, token)
+        return generateAccessJwtCookie(token, persistent, false);
+    }
+
+    public ResponseCookie generateAccessJwtCookie(String token, boolean persistent, boolean adminScope) {
+        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(resolveAccessCookieName(adminScope), token)
                 .path("/")
                 .httpOnly(true)
                 .secure(cookieSecure)
@@ -183,11 +233,15 @@ public class JwtTokenUtil {
      * Tạo HttpOnly Cookie chứa Refresh Token
      */
     public ResponseCookie generateRefreshJwtCookie(String refreshToken) {
-        return generateRefreshJwtCookie(refreshToken, true);
+        return generateRefreshJwtCookie(refreshToken, true, false);
     }
 
     public ResponseCookie generateRefreshJwtCookie(String refreshToken, boolean persistent) {
-        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(REFRESH_TOKEN_COOKIE_NAME, refreshToken)
+        return generateRefreshJwtCookie(refreshToken, persistent, false);
+    }
+
+    public ResponseCookie generateRefreshJwtCookie(String refreshToken, boolean persistent, boolean adminScope) {
+        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(resolveRefreshCookieName(adminScope), refreshToken)
                 .path(getEffectiveRefreshCookiePath())
                 .httpOnly(true)
                 .secure(cookieSecure)
@@ -208,10 +262,14 @@ public class JwtTokenUtil {
      * Tạo HttpOnly Cookie đánh dấu phiên có bật "Ghi nhớ đăng nhập" để giữ nguyên chế độ khi refresh token
      */
     public ResponseCookie generateRememberMeCookie(boolean rememberMe) {
+        return generateRememberMeCookie(rememberMe, false);
+    }
+
+    public ResponseCookie generateRememberMeCookie(boolean rememberMe, boolean adminScope) {
         if (!rememberMe) {
-            return getCleanRememberMeCookie();
+            return getCleanRememberMeCookie(adminScope);
         }
-        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(REMEMBER_ME_COOKIE_NAME, "1")
+        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(resolveRememberMeCookieName(adminScope), "1")
                 .path(getEffectiveRefreshCookiePath())
                 .maxAge(refreshTokenExpiration / 1000)
                 .httpOnly(true)
@@ -226,10 +284,11 @@ public class JwtTokenUtil {
     }
 
     /**
-     * Lấy token raw từ trong Cookie của Request
+     * Lấy token raw từ trong Cookie của Request (tách riêng theo phiên Admin / Client)
      */
     public String getJwtFromCookies(HttpServletRequest request) {
-        Cookie cookie = WebUtils.getCookie(request, ACCESS_TOKEN_COOKIE_NAME);
+        boolean adminScope = isAdminClientRequest(request);
+        Cookie cookie = WebUtils.getCookie(request, resolveAccessCookieName(adminScope));
         if (cookie != null) {
             return cookie.getValue();
         }
@@ -237,7 +296,17 @@ public class JwtTokenUtil {
     }
 
     public String getRefreshTokenFromCookies(HttpServletRequest request) {
-        Cookie cookie = WebUtils.getCookie(request, REFRESH_TOKEN_COOKIE_NAME);
+        boolean adminScope = isAdminClientRequest(request);
+        Cookie cookie = WebUtils.getCookie(request, resolveRefreshCookieName(adminScope));
+        if (cookie != null) {
+            return cookie.getValue();
+        }
+        return null;
+    }
+
+    public String getRememberMeFromCookies(HttpServletRequest request) {
+        boolean adminScope = isAdminClientRequest(request);
+        Cookie cookie = WebUtils.getCookie(request, resolveRememberMeCookieName(adminScope));
         if (cookie != null) {
             return cookie.getValue();
         }
@@ -249,7 +318,11 @@ public class JwtTokenUtil {
      * QUAN TRỌNG: Phải set đúng domain lúc tạo thì mới xóa được
      */
     public ResponseCookie getCleanJwtCookie() {
-        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(ACCESS_TOKEN_COOKIE_NAME, "")
+        return getCleanJwtCookie(false);
+    }
+
+    public ResponseCookie getCleanJwtCookie(boolean adminScope) {
+        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(resolveAccessCookieName(adminScope), "")
                 .path("/")
                 .maxAge(0)
                 .httpOnly(true)
@@ -264,7 +337,11 @@ public class JwtTokenUtil {
     }
 
     public ResponseCookie getCleanRefreshJwtCookie() {
-        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(REFRESH_TOKEN_COOKIE_NAME, "")
+        return getCleanRefreshJwtCookie(false);
+    }
+
+    public ResponseCookie getCleanRefreshJwtCookie(boolean adminScope) {
+        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(resolveRefreshCookieName(adminScope), "")
                 .path(getEffectiveRefreshCookiePath())
                 .maxAge(0)
                 .httpOnly(true)
@@ -279,7 +356,11 @@ public class JwtTokenUtil {
     }
 
     public ResponseCookie getCleanLegacyRefreshJwtCookie() {
-        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(REFRESH_TOKEN_COOKIE_NAME, "")
+        return getCleanLegacyRefreshJwtCookie(false);
+    }
+
+    public ResponseCookie getCleanLegacyRefreshJwtCookie(boolean adminScope) {
+        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(resolveRefreshCookieName(adminScope), "")
                 .path("/")
                 .maxAge(0)
                 .httpOnly(true)
@@ -294,7 +375,11 @@ public class JwtTokenUtil {
     }
 
     public ResponseCookie getCleanRememberMeCookie() {
-        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(REMEMBER_ME_COOKIE_NAME, "")
+        return getCleanRememberMeCookie(false);
+    }
+
+    public ResponseCookie getCleanRememberMeCookie(boolean adminScope) {
+        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(resolveRememberMeCookieName(adminScope), "")
                 .path(getEffectiveRefreshCookiePath())
                 .maxAge(0)
                 .httpOnly(true)
