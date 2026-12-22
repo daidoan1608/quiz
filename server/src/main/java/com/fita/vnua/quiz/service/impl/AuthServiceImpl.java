@@ -189,7 +189,7 @@ public class AuthServiceImpl implements AuthService {
             throw new CustomApiException("Tài khoản đã bị vô hiệu hóa. Vui lòng liên hệ quản trị viên để được hỗ trợ.", HttpStatus.FORBIDDEN);
         }
         user.setPassword(passwordEncoder.encode(newPassword));
-        userRepository.save(user);
+        userRepository.saveAndFlush(user);
         refreshTokenRepository.revokeAllByUserId(userId);
         evictUserDetailsCache(user);
     }

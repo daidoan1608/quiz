@@ -215,7 +215,7 @@ public class UserServiceImpl implements UserService {
             throw new CustomApiException("Mật khẩu mới không được trùng mật khẩu hiện tại", HttpStatus.BAD_REQUEST);
         }
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
-        userRepository.save(user);
+        userRepository.saveAndFlush(user);
         refreshTokenRepository.revokeAllByUserId(userId);
         customUserDetailsService.evictUser(user.getUsername(), user.getEmail());
     }
@@ -233,7 +233,7 @@ public class UserServiceImpl implements UserService {
             user.setDeletedCascadeId(UUID.randomUUID());
             user.setDeleteOriginType("USER");
             user.setDeleteOriginId(null);
-            userRepository.save(user);
+            userRepository.saveAndFlush(user);
             customUserDetailsService.evictUser(user.getUsername(), user.getEmail());
         }
         refreshTokenRepository.revokeAllByUserId(userId);

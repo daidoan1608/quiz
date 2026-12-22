@@ -197,6 +197,8 @@ public class QuestionServiceImpl implements QuestionService {
     }
 
     @Override
+    @Transactional
+    @CacheEvict(value = "practiceQuestions", allEntries = true)
     public void importQuestionsFromExcel(MultipartFile file, Long categoryId, Long subjectId, Long chapterId) throws IOException {
         validateImportTarget(subjectId, chapterId);
         questionImportService.importQuestions(file, chapterId);
