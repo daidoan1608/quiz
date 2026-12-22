@@ -19,6 +19,9 @@ jobs:
   deploy-to-vps:
     name: Deploy to Production VPS
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     # Chi trien khai khi CI Pipeline truoc do da chay thanh cong hoac khi nguoi dung kich hoat thu cong
     if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success') }}
 
@@ -69,6 +72,7 @@ jobs:
             fi
             
             cd "$TARGET_DIR"
+            PREV_COMMIT=$(git rev-parse HEAD 2>/dev/null || echo "")
             echo "[INFO] Dang tai ban cap nhat ma nguon tu nhanh production..."
             git fetch origin production
             git reset --hard origin/production
@@ -84,11 +88,18 @@ jobs:
               docker volume create quiz-mysql-data
             }
             
-            # 4. Dang nhap GHCR va keo image da duoc GitHub Actions build san
-            echo "[INFO] Dang nhap GitHub Container Registry va tai images moi nhat..."
+            # 4. Dang nhap GHCR va keo 3 image ung dung da duoc GitHub Actions build san
+            echo "[INFO] Dang nhap GitHub Container Registry va tai images moi nhat (backend, user, admin)..."
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_ACTOR" --password-stdin
-            docker compose --env-file server/.env.production -f docker-compose.yml --profile monitoring pull --ignore-buildable
-            docker compose --env-file server/.env.production -f docker-compose.yml --profile monitoring build chatops
+            docker compose --env-file server/.env.production -f docker-compose.yml pull backend user admin
+            
+            # Chi build lai chatops neu chua co image hoac thu muc monitoring/chatops co thay doi
+            if ! docker image inspect quiz-chatops >/dev/null 2>&1 || { [ -n "$PREV_COMMIT" ] && ! git diff --quiet "$PREV_COMMIT" HEAD -- monitoring/chatops; }; then
+              echo "[INFO] Dang build lai image chatops..."
+              docker compose --env-file server/.env.production -f docker-compose.yml --profile monitoring build chatops
+            else
+              echo "[INFO] Bo qua build chatops (khong co thay doi trong monitoring/chatops)."
+            fi
             
             # 5. Khoi dong lai he thong container (Zero-build cho backend/FE tren VPS)
             echo "[INFO] Khoi dong lai he thong container..."

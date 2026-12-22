@@ -120,16 +120,32 @@ jobs:
           docker compose --env-file server/.env.production -f docker-compose.yml --profile monitoring config --quiet
 
   # ====================================================================
-  # 5. Build & Push Docker Images to GitHub Container Registry (ghcr.io)
+  # 5. Build & Push Docker Images to GHCR (chay song song + GHA cache rieng theo scope)
   # ====================================================================
   build-and-push-images:
-    name: Build & Push Images to GHCR
+    name: Build & Push ${{ matrix.name }} Image to GHCR
     needs: [backend-ci, frontend-client-ci, frontend-admin-ci, docker-validation]
     if: github.ref == 'refs/heads/production' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - name: Backend
+            context: ./server
+            image: quiz-backend
+            scope: backend
+          - name: Frontend Client
+            context: ./client
+            image: quiz-client
+            scope: client
+          - name: Frontend Admin
+            context: ./admin
+            image: quiz-admin
+            scope: admin
 
     steps:
       - name: Checkout Code
@@ -148,36 +164,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and Push Backend Image
+      - name: Build and Push ${{ matrix.name }} Image
         uses: docker/build-push-action@v5
         with:
-          context: ./server
+          context: ${{ matrix.context }}
           push: true
           tags: |
-            ${{ env.IMAGE_PREFIX }}/quiz-backend:production
-            ${{ env.IMAGE_PREFIX }}/quiz-backend:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Build and Push Frontend Client Image
-        uses: docker/build-push-action@v5
-        with:
-          context: ./client
-          push: true
-          tags: |
-            ${{ env.IMAGE_PREFIX }}/quiz-client:production
-            ${{ env.IMAGE_PREFIX }}/quiz-client:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Build and Push Frontend Admin Image
-        uses: docker/build-push-action@v5
-        with:
-          context: ./admin
-          push: true
-          tags: |
-            ${{ env.IMAGE_PREFIX }}/quiz-admin:production
-            ${{ env.IMAGE_PREFIX }}/quiz-admin:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+            ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:production
+            ${{ env.IMAGE_PREFIX }}/${{ matrix.image }}:latest
+          cache-from: type=gha,scope=${{ matrix.scope }}
+          cache-to: type=gha,scope=${{ matrix.scope }},mode=max
 
