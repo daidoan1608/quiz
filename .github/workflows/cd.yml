@@ -60,8 +60,8 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: ${{ secrets.SSH_PORT || 22 }}
           envs: PROD_ENV_FILE,TARGET_DIR,GHCR_ACTOR,GHCR_TOKEN
-          script_stop: true
           script: |
+            set -euo pipefail
             echo "=== BAT DAU TRIEN KHAI QUIZ PRODUCTION TREN VPS ==="
             
             # 1. Kiem tra thu muc du an tren VPS
@@ -82,13 +82,7 @@ jobs:
             printf "%s\n" "$PROD_ENV_FILE" > server/.env.production
             cp server/.env.production .env
             
-            # 3. Kiem tra volume MySQL external
-            docker volume inspect quiz-mysql-data >/dev/null 2>&1 || {
-              echo "[INFO] Dang tao volume 'quiz-mysql-data'..."
-              docker volume create quiz-mysql-data
-            }
-            
-            # 4. Dang nhap GHCR va keo 3 image ung dung da duoc GitHub Actions build san
+            # 3. Dang nhap GHCR va keo 3 image ung dung da duoc GitHub Actions build san
             echo "[INFO] Dang nhap GitHub Container Registry va tai images moi nhat (backend, user, admin)..."
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_ACTOR" --password-stdin
             docker compose --env-file server/.env.production -f docker-compose.yml pull backend user admin
@@ -101,15 +95,15 @@ jobs:
               echo "[INFO] Bo qua build chatops (khong co thay doi trong monitoring/chatops)."
             fi
             
-            # 5. Khoi dong lai he thong container (Zero-build cho backend/FE tren VPS)
+            # 4. Khoi dong lai he thong container (Zero-build cho backend/FE tren VPS)
             echo "[INFO] Khoi dong lai he thong container..."
             docker compose --env-file server/.env.production -f docker-compose.yml --profile monitoring up -d --no-build --remove-orphans
             
-            # 6. Reload Nginx de lam moi DNS/IP noi bo cua cac container vua recreate
+            # 5. Reload Nginx de lam moi DNS/IP noi bo cua cac container vua recreate
             echo "[INFO] Dang reload Nginx..."
             docker exec quiz-nginx-1 nginx -s reload || true
             
-            # 7. Don dep image cu khong su dung
+            # 6. Don dep image cu khong su dung
             echo "[INFO] Dang don dep Docker images cu..."
             docker image prune -f
             

@@ -26,18 +26,15 @@ jobs:
           java-version: '17'
           cache: 'maven'
 
-      - name: Make Maven Wrapper Executable
-        run: chmod +x server/mvnw
-
       - name: Run Unit & Integration Tests
         run: |
           cd server
-          ./mvnw test
+          mvn -B test
 
       - name: Build Application JAR
         run: |
           cd server
-          ./mvnw package -DskipTests
+          mvn -B package -DskipTests
 
   # ====================================================================
   # 2. Client Web CI: Install & Build React User Client
